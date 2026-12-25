@@ -477,6 +477,36 @@ def test_tapping_another_hard_word_while_a_footnote_is_open_switches_to_it(reade
     assert len(footnotes(lua)) == 2 and "<b>weary</b>" in footnotes(lua)[1], "one tap should be enough to move to the next word"
 
 
+def close_by_tapping(lua, x, y):
+    lua.globals().FOOTNOTES[1].on_tap_close_callback(None, lua.table_from({"pos": {"x": x, "y": y}}, recursive=True))
+
+
+def gestures(lua) -> list:
+    return [(event.args[1].pos.x, event.args[1].pos.y) for event in lua.globals().EVENTS.values() if event.name == "Gesture"]
+
+
+def test_the_tap_that_closes_a_footnote_is_handed_on_to_turn_the_page(reader, lua):
+    reader()
+    tap_word(lua, 4)
+    close_by_tapping(lua, 500, 700)
+    assert gestures(lua) == [(500, 700)], "KOReader should get the same tap, where it fell, to do what it would have done"
+
+
+def test_a_tap_that_moves_to_another_footnote_is_not_handed_on(reader, lua):
+    reader()
+    tap_word(lua, 4)
+    close_by_tapping(lua, 105, 310)
+    assert gestures(lua) == [] and len(footnotes(lua)) == 2, "the tap opened the next footnote and should do nothing more"
+
+
+def test_handing_the_tap_on_can_be_switched_off(reader, lua):
+    plugin, _, _, _ = reader()
+    plugin.toggleTapThrough(plugin)
+    tap_word(lua, 4)
+    close_by_tapping(lua, 500, 700)
+    assert gestures(lua) == [], "with the setting off a tap should only close the footnote, as KOReader's own footnotes do"
+
+
 def test_a_marker_stays_however_the_word_was_looked_up(reader, lua):
     plugin, paint, _, _ = reader(words=[*PAGE, "frabjous"])
     tap_word(lua, 4)
