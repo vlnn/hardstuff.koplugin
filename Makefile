@@ -10,7 +10,7 @@ check:
 	uv run ruff format --check
 
 data:
-	uv run python -m hardwords
+	uv run --group data python -m hardwords
 
 zip:
 	git archive --prefix=hardstuff.koplugin/ -o hardstuff.koplugin.zip HEAD $(PLUGIN_FILES)

@@ -303,16 +303,16 @@ function core.glossed_base(word, shelves)
     end
 end
 
-function core.explained(key, level, shelves)
+function core.explained(key, shelves)
     local lemma, gloss = core.defined(shelves, key)
     if gloss then
         return lemma, gloss
     end
-    if level ~= core.UNLISTED then
-        return key, nil
-    end
     local base, base_gloss = core.glossed_base(key, shelves)
-    return base or key, base_gloss
+    if base_gloss then
+        return base, base_gloss
+    end
+    return key, nil
 end
 
 function core.wanted(level, least, with_unlisted)
@@ -323,7 +323,7 @@ function core.hard_in(chunk, levels, least, with_unlisted, shelves)
     for _, token in ipairs(core.pieces(chunk)) do
         local key, level = core.judged(token, levels, shelves)
         if core.wanted(level, least, with_unlisted) then
-            local known_as, gloss = core.explained(key, level, shelves)
+            local known_as, gloss = core.explained(key, shelves)
             return known_as, level, gloss
         end
     end

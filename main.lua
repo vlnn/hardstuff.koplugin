@@ -15,8 +15,7 @@ local LEVEL = "hardstuff_level"
 local UNLISTED = "hardstuff_unlisted"
 local WORDS = "words.tsv"
 local GLOSSES = "glosses.tsv"
-local DEFAULT_LEVEL = 5
-local EASIEST_OFFERED = 3
+local EASIEST_OFFERED = 5
 local SPACING_ONCE_MADE = 180
 local MOST_WORDS = 500
 local MOST_PAGES_KEPT = 16
@@ -81,7 +80,7 @@ function HardStuff:loadWords()
 end
 
 function HardStuff:least()
-    return G_reader_settings:readSetting(LEVEL) or DEFAULT_LEVEL
+    return math.max(G_reader_settings:readSetting(LEVEL) or EASIEST_OFFERED, EASIEST_OFFERED)
 end
 
 function HardStuff:withUnlisted()

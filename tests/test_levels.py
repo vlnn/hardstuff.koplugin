@@ -105,7 +105,9 @@ def test_the_words_file_is_made_from_what_was_fetched(tmp_path):
 
 def test_local_lists_are_read_in_place_of_the_download(tmp_path):
     (tmp_path / "mine.csv").write_text(OCTANOVE, encoding="utf-8")
-    chosen = hardwords.arguments(["--from", str(tmp_path / "mine.csv"), "--to", str(tmp_path / "words.tsv"), "--no-definitions"])
+    chosen = hardwords.arguments(
+        ["--from", str(tmp_path / "mine.csv"), "--to", str(tmp_path / "words.tsv"), "--no-definitions", "--common", "0"]
+    )
     hardwords.main_with(chosen)
     assert "cloak\t5" in (tmp_path / "words.tsv").read_text(encoding="utf-8"), "a list given by path should be used as it is"
     assert not (tmp_path / "glosses.tsv").exists(), "no hints should be made when they are not wanted"
@@ -169,7 +171,7 @@ def test_aliases_are_written_among_the_definitions(tmp_path):
     ), "the plugin should find geese beside goose"
 
 
-LEVELLED = {"sheet": 2, "bear": 4}
+LEVELLED = {"sheet": 4, "bear": 5}
 
 
 @pytest.mark.parametrize(
@@ -195,22 +197,51 @@ def test_more_dictionaries_are_named_with_their_labels(tmp_path):
 
 @pytest.mark.parametrize(
     ("word", "expected"),
-    [("amid", "prep: in the middle"), ("bear", "verb: carry"), ("sheet", None)],
+    [("amid", "prep: in the middle"), ("bear", "verb: to carry or support"), ("sheet", None)],
 )
-def test_an_older_dictionary_defines_only_what_is_still_undefined(word, expected):
+def test_chambers_is_preferred_wherever_it_defines_a_marked_word(word, expected):
     older = {"amid": "prep: in the middle", "bear": "verb: to carry or support", "sheet": "noun: a large, thin piece of anything"}
-    assert hardwords.with_fallback({"bear": "verb: carry"}, older, LEVELLED).get(word) == expected, (
-        f"{word} should give {expected!r}: the wordnet comes first, and easy words need nothing"
+    assert hardwords.preferring(older, {"bear": "verb: carry"}, {"sheet": 4, "bear": 5}).get(word) == expected, (
+        f"{word} should give {expected!r}: Chambers decides a conflict, and words below C1 need nothing"
     )
 
 
-def test_the_fallback_reaches_the_definitions_file(tmp_path):
+def test_chambers_reaches_the_definitions_file(tmp_path):
     packed = io.BytesIO()
     with zipfile.ZipFile(packed, "w") as archive:
-        archive.writestr("oewn/index.sense", "goose%1:05:00:: 01858313 1 0\n")
-        archive.writestr("oewn/data.noun", "01858313 05 n 01 goose 0 000 | a web-footed long-necked bird  \n")
+        archive.writestr("oewn/index.sense", "goose%1:05:00:: 01858313 1 0\namid%1:05:00:: 01858314 1 0\n")
+        archive.writestr("oewn/data.noun", "01858313 05 n 01 goose 0 000 | a bird  \n01858314 05 n 01 amid 0 000 | a wordnet sense  \n")
     words = hardwords.written(tmp_path / "words.tsv", "bird\t1\n")
-    older = ["AMID, a-mid', _prep._ in the middle or midst: among."]
-    assert "amid\tprep: in the middle or midst, among\n" in hardwords.explained(words, packed.getvalue(), fallback=older).read_text(
-        encoding="utf-8"
-    ), "a word only the older dictionary knows should be defined from it"
+    older = [
+        "AMID, a-mid', _prep._ in the middle or midst: among.\r\n\r\nAMIDST, a-midst'. Same as AMID.\r\n\r\nGANDER, _n._ Same as NOWHERE."
+    ]
+    made = hardwords.explained(words, packed.getvalue(), preferred=older).read_text(encoding="utf-8")
+    assert "amid\tprep: in the middle or midst, among\n" in made, "Chambers's definition should replace the wordnet's"
+    assert "goose\tnoun: a bird\n" in made, "and the wordnet should still define what Chambers lacks"
+
+
+@pytest.mark.parametrize(
+    ("gloss", "expected"),
+    [("=goose", True), ("=geese", False), ("=nowhere", False), ("noun: a bird", True)],
+)
+def test_a_pointer_must_lead_to_a_definition(gloss, expected):
+    glosses = {"goose": "noun: a bird", "geese": "=goose"}
+    assert hardwords.leads_somewhere(gloss, glosses) is expected, (
+        "a pointer to nothing, or to another pointer, would open an empty footnote"
+    )
+
+
+@pytest.mark.parametrize(
+    ("word", "level"),
+    [("integer", 4), ("verdict", 5), ("the", 1), ("guffaw", None), ("i'm", 4), ("3d", None), ("dwelt", 4), ("forbore", 4), ("beheld", 4)],
+)
+def test_frequent_words_no_list_has_count_as_known(word, level):
+    levels = hardwords.with_common({"verdict": 5, "the": 1}, ["the", "verdict", "integer", "i'm", "3d", "dwell", "forbear", "behold"])
+    assert levels.get(word) == level, f"{word} should get {level}: frequency only speaks where the CEFR lists are silent"
+
+
+def test_known_words_are_written_among_the_levels(tmp_path):
+    answers = {hardwords.SOURCES[0]: CEFRJ, hardwords.SOURCES[1]: OCTANOVE}
+    written = hardwords.made(tmp_path / "words.tsv", answers.__getitem__, common=["integer", "cloak"])
+    rows = dict(line.split("\t") for line in written.read_text(encoding="utf-8").splitlines())
+    assert (rows["integer"], rows["cloak"]) == ("4", "5"), "a frequent unlisted word should be known, a listed one keep its level"

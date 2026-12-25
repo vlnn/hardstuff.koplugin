@@ -46,17 +46,17 @@ LEVELS = {
     "basic": 2,
     "gentle": 3,
     "grace": 3,
-    "wander": 4,
-    "weary": 4,
+    "wander": 5,
+    "weary": 5,
     "bare": 4,
     "bar": 3,
-    "cloak": 5,
+    "cloak": 6,
     "laud": 6,
     "self-conscious": 5,
     "cow": 1,
     "handsome": 3,
-    "seek": 4,
-    "sought": 4,
+    "seek": 5,
+    "sought": 5,
     "time": 1,
     "times": 4,
     "stand": 1,
@@ -153,8 +153,8 @@ def test_a_word_with_no_listed_base_is_not_listed(core, levels, word):
 @pytest.mark.parametrize(
     ("token", "expected"),
     [
-        ("wandered", ("wander", B2)),
-        ("Wandered", ("wander", B2)),
+        ("wandered", ("wander", C1)),
+        ("Wandered", ("wander", C1)),
         ("the", ("the", 1)),
         ("times", ("time", 1)),
         ("Standing", ("stand", 1)),
@@ -162,7 +162,7 @@ def test_a_word_with_no_listed_base_is_not_listed(core, levels, word):
         ("Livia", (None, None)),
         ("Livia's", (None, None)),
         ("Grace", ("grace", B1)),
-        ("cloak's", ("cloak", C1)),
+        ("cloak's", ("cloak", C2)),
         ("didn't", (None, None)),
         ("hmm", (None, None)),
         ("ox", (None, None)),
@@ -181,7 +181,7 @@ def test_a_word_is_judged_by_the_list_and_by_its_capital(core, levels, token, ex
     ("chunk", "least", "with_unlisted", "expected"),
     [
         ("wandered, ", B2, True, "wander"),
-        ("wandered, ", C1, True, None),
+        ("wandered, ", C2, True, None),
         ("cloaked. ", C1, True, "cloak"),
         ("“Guffaw!” ", B2, True, None),
         ("guffawed ", B2, True, "guffawed"),
@@ -270,12 +270,13 @@ def test_no_definitions_file_means_no_definitions(core):
 @pytest.mark.parametrize(
     ("chunk", "expected"),
     [
-        ("wandered,", ("wander", B2, "verb: move about aimlessly")),
+        ("wandered,", ("wander", C1, "verb: move about aimlessly")),
         ("guffawed", ("guffaw", UNLISTED, "verb: laugh boisterously")),
         ("frabjous", ("frabjous", UNLISTED, None)),
         ("geese", ("goose", UNLISTED, "noun: a web-footed bird")),
         ("vilest", ("vile", UNLISTED, "adj: morally reprehensible")),
         ("cower", ("cower", UNLISTED, "verb: crouch in fear")),
+        ("cloaks", ("cloak", C2, "noun: anything that covers or conceals")),
         ("lauded", ("laud", C2, None)),
     ],
 )
@@ -302,7 +303,7 @@ def test_a_graded_form_is_as_hard_as_its_adjective_unless_it_is_a_word_of_its_ow
 
 def test_an_irregular_form_of_a_listed_word_borrows_its_definition(core, levels):
     shelves = core.shelved("seek\tverb: try to find\nsought\t=seek\n")
-    assert tuple(core.hard_in("sought", levels, B2, True, shelves)) == ("seek", B2, "verb: try to find"), (
+    assert tuple(core.hard_in("sought", levels, B2, True, shelves)) == ("seek", C1, "verb: try to find"), (
         "sought should be explained as seek"
     )
 
@@ -367,7 +368,7 @@ def reader(lua):
     plugin_class = lua.execute((PLUGIN / "main.lua").read_text(encoding="utf-8"))
     make = lua.eval(READER)
 
-    def opened(words=PAGE, language="en", kept=None, level=B2, glosses=GLOSSES, spacing=100):
+    def opened(words=PAGE, language="en", kept=None, level=C1, glosses=GLOSSES, spacing=100):
         world.SETTINGS["hardstuff_level"] = level
         world.FILES[GLOSSES_FILE] = glosses
         world.PAGE_WORDS = lua.table_from(words)
@@ -410,10 +411,18 @@ def test_a_page_is_read_once_until_it_changes(reader, lua):
     assert lua.globals().WALKS == 2, "a re-rendered book should be read again"
 
 
-def test_a_reader_who_chose_no_level_gets_c1_and_harder(reader):
-    plugin, paint, _, _ = reader(level=None)
-    assert paint() == 1, "only cloaked should be marked until a level is chosen"
+@pytest.mark.parametrize("saved", [None, B1, B2])
+def test_nothing_below_c1_is_ever_marked(reader, saved):
+    plugin, paint, _, _ = reader(words=[*PAGE, "bared"], level=saved)
+    assert paint() == 3, "bared is a B2 word and should stay unmarked, whatever an older version saved"
     assert "C1 and harder" in plugin.status(plugin), "the status should name the level in use"
+
+
+def test_the_menu_offers_c1_and_c2(reader):
+    plugin, _, _, _ = reader()
+    assert [item.text for item in plugin.levelItems(plugin).values()] == ["C1 and harder", "C2 and harder"], (
+        "levels below C1 have no definitions and should not be offered"
+    )
 
 
 def test_a_book_in_another_language_is_left_alone(reader, lua):
@@ -484,12 +493,12 @@ def test_markers_an_earlier_version_hid_after_a_lookup_come_back(reader):
 
 def test_the_level_decides_what_is_hard(reader, lua):
     plugin, paint, _, _ = reader(words=[*PAGE, "guffawed"])
-    assert paint() == 4, "at B2 an unlisted word should count as hard too"
-    plugin.setLevel(plugin, C1)
-    assert paint() == 2, "at C1 only cloaked and the unlisted word should be left"
+    assert paint() == 4, "at C1 an unlisted word should count as hard too"
+    plugin.setLevel(plugin, C2)
+    assert paint() == 2, "at C2 only cloaked and the unlisted word should be left"
     plugin.toggleUnlisted(plugin)
     assert paint() == 1, "without words outside the list only cloaked should be left"
-    assert lua.globals().SETTINGS["hardstuff_level"] == C1, "the level should be kept for every book"
+    assert lua.globals().SETTINGS["hardstuff_level"] == C2, "the level should be kept for every book"
 
 
 def test_switching_it_off_for_a_book_clears_the_page(reader, lua):
@@ -510,7 +519,7 @@ def test_the_status_says_what_the_last_page_cost(reader):
     plugin, paint, _, _ = reader(words=[*PAGE, "frabjous"])
     paint()
     status = plugin.status(plugin)
-    assert "38 word forms listed, definitions loaded" in status and "B2 and harder" in status, (
+    assert "38 word forms listed, definitions loaded" in status and "C1 and harder" in status, (
         "the status should name the files and the level"
     )
     assert "11 words read, 4 hard, 3 defined" in status, "and what was found on the page just shown"

@@ -55,7 +55,6 @@ def test_a_definition_is_written_as_one_plain_line(text, expected):
         ("amidships", "adv: half-way between the stem and stern of a ship"),
         ("amiss", "adj: in error, wrong; adv: in a faulty manner"),
         ("abate", "verb: to lessen, to deduct, to mitigate; verb: to grow less"),
-        ("abalienate", "verb: Same as alienate"),
         ("hither", "adv: to this place; adj: toward the speaker, nearer"),
     ],
 )
@@ -63,12 +62,58 @@ def test_headwords_and_the_words_derived_under_them_are_defined(word, expected):
     assert chambers.meanings([BOOK])[word] == expected, f"{word} should be read out of its entry"
 
 
-@pytest.mark.parametrize("absent", ["amissibility", "amissible", "amir", "geog", "illustration", "abaci"])
+@pytest.mark.parametrize("absent", ["amissibility", "amissible", "amir", "geog", "illustration", "abaci", "abalienate"])
 def test_what_has_no_definition_of_its_own_is_left_out(absent):
     assert absent not in chambers.meanings([BOOK]), f"{absent} is only named, never explained"
 
 
-def test_the_first_part_to_define_a_word_is_kept():
-    assert chambers.meanings([AMISS, "AMISS, a-mis', _n._ something else."])["amiss"].startswith("adj"), (
-        "a later entry for the same word should not replace the first"
+def test_words_spelt_alike_share_one_footnote():
+    sallow = "\r\n\r\n".join(
+        [
+            "SALLOW, sal'[=o], _n._ a tree or low shrub of the willow kind--(_Scot._)\r\nSAUCH.--_adj._ SALL'OWY, abounding in sallows.",
+            "SALLOW, sal'[=o], _adj._ of a pale, yellowish colour.--_v.t._ to tinge with\r\na sallow colour.",
+        ]
     )
+    assert chambers.meanings([sallow])["sallow"] == (
+        "noun: a tree or low shrub of the willow kind; adj: of a pale, yellowish colour; verb: to tinge with a sallow colour"
+    ), "each entry for a spelling should add its senses, up to three, without the notes after a dash"
+
+
+def test_a_word_named_under_another_entry_is_defined_there():
+    whiles = "WHILE, hw[=i]l, _n._ a space of time.--_conjs._ WHILE, WHILST, as long as: at\r\nthe same time that."
+    found = chambers.meanings([whiles])
+    assert found["whilst"] == "conj: as long as, at the same time that", "whilst has no entry of its own"
+    assert found["while"] == "noun: a space of time; conj: as long as, at the same time that", "and while gains the sense"
+
+
+@pytest.mark.parametrize(
+    ("name", "meaning", "expected"),
+    [
+        ("unfelt", "adj: not felt", True),
+        ("impolite", "adj: not polite", True),
+        ("snagger", "noun: the tool for this", True),
+        ("abactor", "noun: one who does this", True),
+        ("quayd", "adj: the same, quelled", True),
+        ("gamester", "noun: one viciously addicted to gambling, a gambler", False),
+        ("unkempt", "adj: not combed, rough", False),
+        ("gratulation", "noun: congratulation", False),
+        ("hither", "adv: to this place", False),
+    ],
+)
+def test_a_definition_that_tells_nothing_on_its_own_is_recognised(name, meaning, expected):
+    assert chambers.says_nothing(name, meaning) is expected, f"{name}: {meaning!r} should {'be' if expected else 'not be'} dropped"
+
+
+def test_a_cross_reference_points_at_the_entry_it_names():
+    book = "\r\n\r\n".join([ABALIENATE, "ALIENATE, [=a]l'yen-[=a]t, _v.t._ to transfer a right or title to another."])
+    assert chambers.meanings([book])["abalienate"] == "=alienate", "'Same as' should lead to the word that is defined"
+
+
+def test_a_cross_reference_to_nothing_is_dropped():
+    chain = "\r\n\r\n".join([ABALIENATE, "ALIENATE, [=a]l'yen-[=a]t, _v.t._ Same as ESTRANGE."])
+    assert chambers.meanings([chain]) == {}, "a reference to an undefined word, or to another reference, explains nothing"
+
+
+def test_trivial_entries_are_left_out_of_the_meanings():
+    book = "\r\n\r\n".join(["UNFELT, un-felt', _adj._ not felt.", "SNAG, snag, _n._ a sharp point.--_n._ SNAG'GER, the tool for this."])
+    assert chambers.meanings([book]) == {"snag": "noun: a sharp point"}, "only entries that say something should be kept"

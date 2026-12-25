@@ -33,12 +33,23 @@ LABELS = {
     "adv": "adv",
     "advs": "adv",
     "prep": "prep",
+    "preps": "prep",
     "conj": "conj",
+    "conjs": "conj",
     "interj": "interj",
+    "interjs": "interj",
     "pron": "pron",
+    "prons": "pron",
 }
 FIRST_KIND = re.compile("_(?:" + "|".join(sorted(map(re.escape, LABELS), key=len, reverse=True)) + r")\._")
 MOST_OWN_SENSES = 2
+MOST_SENSES = 3
+NOTE = "--"
+SENSES = "; "
+SAME_AS = re.compile(r"(?:[a-z]+: )?Same as ([a-z]+)")
+LEANING = re.compile(r"\b(?:this|these|the same|the above|the preceding)(?=,|;|$)")
+NEGATIONS = ("un", "in", "im", "ir", "il", "non", "dis")
+ALIAS = "="
 
 
 def unmarked(text: str) -> str:
@@ -50,7 +61,7 @@ def name_of(written: str) -> str:
 
 
 def said(text: str) -> str:
-    bare = unmarked(ASIDE.sub("", text).replace("_", "")).replace(";", ",").replace(": ", ", ")
+    bare = unmarked(ASIDE.sub("", text.split(NOTE)[0]).replace("_", "")).replace(";", ",").replace(": ", ", ")
     lowered = REFERENCE.sub(lambda word: word.group().lower(), bare)
     return shortened(" ".join(lowered.split()).strip(" .,:"))
 
@@ -108,9 +119,40 @@ def entries(text: str) -> list:
     return [pair for paragraph in PARAGRAPH.split(text.replace("\r\n", "\n")) for pair in entry_of(paragraph)]
 
 
-def meanings(texts) -> dict:
+def text_of(meaning: str) -> str:
+    return meaning.partition(": ")[2]
+
+
+def only_negates(name: str, meaning: str) -> bool:
+    return any(name.startswith(prefix) and text_of(meaning) == f"not {name[len(prefix) :]}" for prefix in NEGATIONS)
+
+
+def says_nothing(name: str, meaning: str) -> bool:
+    return bool(LEANING.search(meaning)) or only_negates(name, meaning)
+
+
+def joined(known: str, meaning: str) -> str:
+    senses = list(dict.fromkeys([*known.split(SENSES), *meaning.split(SENSES)]))
+    return SENSES.join(senses[:MOST_SENSES])
+
+
+def first_meanings(texts) -> dict:
     found: dict = {}
     for name, meaning in (pair for text in texts for pair in entries(text)):
-        if PLAIN.fullmatch(name) and name not in found:
-            found[name] = meaning
+        if PLAIN.fullmatch(name):
+            found[name] = joined(found[name], meaning) if name in found else meaning
     return found
+
+
+def pointed(meaning: str, found: dict):
+    same = SAME_AS.fullmatch(meaning)
+    if not same:
+        return meaning
+    target = same.group(1)
+    return f"{ALIAS}{target}" if target in found and not SAME_AS.fullmatch(found[target]) else None
+
+
+def meanings(texts) -> dict:
+    found = first_meanings(texts)
+    told = {name: pointed(meaning, found) for name, meaning in found.items() if not says_nothing(name, meaning)}
+    return {name: meaning for name, meaning in told.items() if meaning}

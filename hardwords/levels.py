@@ -22,13 +22,16 @@ CHAMBERS = (
     f"{GUTENBERG}--part-4-of-4--S-Z-and-supplements-_38700/master/38700-8.txt",
 )
 LATIN = "latin-1"
+MARKED_FROM = 5
+COMMON = 25_000
+KNOWN = 4
 SAILORS = "https://raw.githubusercontent.com/vlnn/koreader-dicts/main/sailors-word-book-stardict.zip"
 MORE = (f"sea={SAILORS}",)
 WORDS = Path(__file__).parent.parent / "words.tsv"
 GLOSSES = "glosses.tsv"
 AGENT = "hardwords/0.1 (https://github.com/vlnn/hardstuff.koplugin)"
 ALIAS = "="
-PREFIXES = ("be", "fore", "mis", "out", "over", "re", "un", "under", "up", "with")
+PREFIXES = ("be", "for", "fore", "mis", "out", "over", "re", "un", "under", "up", "with")
 LEVELS = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6}
 ONE_WORD = re.compile(r"[^\W\d_]+(?:[-'][^\W\d_]+)*")
 SYLLABLE = re.compile(r"[aeiouy]+")
@@ -84,6 +87,7 @@ fly flew flown flies
 forbid forbade forbidden
 forget forgot forgotten
 forgive forgave forgiven
+forsake forsook forsaken
 freeze froze frozen
 get got gotten
 give gave given
@@ -290,8 +294,22 @@ def written(target: Path, text: str) -> Path:
     return target
 
 
-def made(target: Path, get=text_of, sources=SOURCES) -> Path:
-    return written(target, table(levels_of(get(source) for source in sources)))
+def commonest(count: int) -> list:
+    if not count:
+        return []
+    from wordfreq import top_n_list
+
+    return top_n_list("en", count)
+
+
+def with_common(levels: dict, common) -> dict:
+    strong = irregular()
+    known = [form for word in common if ONE_WORD.fullmatch(word) for form in (word, *strong_forms(word, strong))]
+    return {**dict.fromkeys(known, KNOWN), **levels}
+
+
+def made(target: Path, get=text_of, sources=SOURCES, common=()) -> Path:
+    return written(target, table(with_common(levels_of(get(source) for source in sources), common)))
 
 
 def levels_in(words: Path) -> dict:
@@ -305,7 +323,7 @@ def aliases(glosses: dict) -> dict:
 
 
 def is_marked(word: str, levels: dict) -> bool:
-    return levels.get(word, wordnet.UNLISTED) >= wordnet.EASY
+    return levels.get(word, wordnet.UNLISTED) >= MARKED_FROM
 
 
 def with_more(glosses: dict, meanings: dict, label: str, levels: dict) -> dict:
@@ -313,18 +331,27 @@ def with_more(glosses: dict, meanings: dict, label: str, levels: dict) -> dict:
     return {**glosses, **{word: "; ".join(filter(None, [glosses.get(word), sense])) for word, sense in senses.items()}}
 
 
-def with_fallback(glosses: dict, meanings: dict, levels: dict) -> dict:
-    missing = {word: text for word, text in meanings.items() if word not in glosses and is_marked(word, levels)}
-    return {**glosses, **missing}
+def preferring(meanings: dict, glosses: dict, levels: dict) -> dict:
+    return {**glosses, **{word: text for word, text in meanings.items() if is_marked(word, levels)}}
 
 
-def explained(words: Path, archive: bytes, counted: bytes | None = None, more=(), fallback=()) -> Path:
+def is_pointer(gloss: str) -> bool:
+    return gloss.startswith(ALIAS)
+
+
+def leads_somewhere(gloss: str, glosses: dict) -> bool:
+    return not is_pointer(gloss) or not is_pointer(glosses.get(gloss[len(ALIAS) :], ALIAS))
+
+
+def explained(words: Path, archive: bytes, counted: bytes | None = None, more=(), preferred=()) -> Path:
     levels = levels_in(words)
     counts = wordnet.counts_in(wordnet.files_of(counted)[wordnet.SENSES]) if counted else {}
-    glosses = with_fallback(wordnet.glosses(wordnet.files_of(archive), levels, counts), chambers.meanings(fallback), levels)
+    glosses = wordnet.glosses(wordnet.files_of(archive), levels, counts, MARKED_FROM - 1)
+    glosses = preferring(chambers.meanings(preferred), glosses, levels)
     for label, dictionary in more:
         glosses = with_more(glosses, stardict.meanings(dictionary), label, levels)
-    return written(words.with_name(GLOSSES), table({**aliases(glosses), **glosses}))
+    pointed = {**aliases(glosses), **glosses}
+    return written(words.with_name(GLOSSES), table({word: gloss for word, gloss in pointed.items() if leads_somewhere(gloss, pointed)}))
 
 
 def rows_in(made_file: Path) -> int:
@@ -337,8 +364,9 @@ def arguments(argv=None) -> argparse.Namespace:
     parser.add_argument("--wordnet", default=WORDNET, help="a wordnet in Princeton's database format, zipped, as a path or an address")
     parser.add_argument("--counts", default=COUNTS, help="a wordnet whose sense counts rank the senses, or 'none'")
     parser.add_argument(
-        "--fallback", nargs="*", default=list(CHAMBERS), help="Chambers's dictionary of 1908 as text, for words the wordnet lacks"
+        "--chambers", nargs="*", default=list(CHAMBERS), help="Chambers's dictionary of 1908 as text; its definitions come first"
     )
+    parser.add_argument("--common", type=int, default=COMMON, help="how many of the most frequent English words count as known; 0 for none")
     parser.add_argument("--more", nargs="*", default=list(MORE), help="StarDict dictionaries to add senses from, each as label=zip")
     parser.add_argument("--no-definitions", dest="definitions", action="store_false", help="make the levels only")
     parser.add_argument("--to", dest="target", type=Path, default=WORDS, help="where to write words.tsv; glosses.tsv goes beside it")
@@ -358,11 +386,11 @@ def old_texts(sources: list) -> list:
 
 
 def main_with(chosen: argparse.Namespace) -> None:
-    words = made(chosen.target, text_of, chosen.sources)
+    words = made(chosen.target, text_of, chosen.sources, commonest(chosen.common))
     print(f"{rows_in(words)} forms in {words}")
     if chosen.definitions:
         definitions = explained(
-            words, read_or_fetched(chosen.wordnet), counted(chosen.counts), labelled(chosen.more), old_texts(chosen.fallback)
+            words, read_or_fetched(chosen.wordnet), counted(chosen.counts), labelled(chosen.more), old_texts(chosen.chambers)
         )
         print(f"{rows_in(definitions)} definitions in {definitions}")
 
