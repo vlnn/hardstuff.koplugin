@@ -8,7 +8,7 @@ Which words count as hard is decided by CEFR level: you choose B1, B2, C1 or C2 
 
 Either way, the folder must end up named `hardstuff.koplugin` inside KOReader's `plugins` folder (on a Kobo: `.adds/koreader/plugins/`).
 
-- **From a release:** unpack `hardstuff.koplugin.zip` there.
+- **From a release:** unpack `hardstuff.koplugin.zip` from the [latest release](https://github.com/vlnn/hardstuff.koplugin/releases/latest) there. Every change to `main` that passes the tests is released.
 - **From this repository:** clone it there, or download it as a ZIP and rename the unpacked `hardstuff.koplugin-main` folder.
 
 Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (also zipped), MOBI, DOCX, HTML or plain text. The two data files the plugin reads are in the repository, so nothing needs building. The `hardwords`, `tests` and project files that come along with a clone are not used on the reader.
