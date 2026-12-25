@@ -11,10 +11,17 @@ end
 package.preload["ffi/blitbuffer"] = function() return { COLOR_BLACK = "black" } end
 package.preload["device"] = function()
     local screen = { getWidth = function() return 600 end, getHeight = function() return 800 end, scaleBySize = function(_, size) return size * 2 end }
-    return { screen = screen, isTouchDevice = function() return true end }
+    local input = { group = { PgFwd = { "RPgFwd", "LPgFwd" }, PgBack = { "RPgBack", "LPgBack" } } }
+    return { screen = screen, input = input, isTouchDevice = function() return true end, hasKeys = function() return HAS_KEYS end }
 end
 package.preload["ui/widget/footnotewidget"] = function()
-    return { new = function(_, popup) table.insert(FOOTNOTES, popup); return popup end }
+    local function shown(_, popup)
+        popup.key_events = {}
+        popup.onClose = function() CLOSED = CLOSED + 1 end
+        table.insert(FOOTNOTES, popup)
+        return popup
+    end
+    return { new = shown }
 end
 package.preload["ui/event"] = function() return { new = function(_, name, ...) return { name = name, args = { ... } } end } end
 package.preload["ui/widget/infomessage"] = function() return { new = function(_, o) table.insert(shown, o.text); return o end } end

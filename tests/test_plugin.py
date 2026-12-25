@@ -368,12 +368,13 @@ def reader(lua):
     plugin_class = lua.execute((PLUGIN / "main.lua").read_text(encoding="utf-8"))
     make = lua.eval(READER)
 
-    def opened(words=PAGE, language="en", kept=None, level=C1, glosses=GLOSSES, spacing=100):
+    def opened(words=PAGE, language="en", kept=None, level=C1, glosses=GLOSSES, spacing=100, keys=True):
         world.SETTINGS["hardstuff_level"] = level
         world.FILES[GLOSSES_FILE] = glosses
         world.PAGE_WORDS = lua.table_from(words)
         world.SPACING = spacing
-        world.WALKS = 0
+        world.HAS_KEYS = keys
+        world.WALKS, world.CLOSED = 0, 0
         return (*make(plugin_class, painted, saved, language, lua.table_from(kept or {}, recursive=True)), saved, shown)
 
     return opened
@@ -475,6 +476,31 @@ def test_tapping_another_hard_word_while_a_footnote_is_open_switches_to_it(reade
     tap_word(lua, 4)
     lua.globals().FOOTNOTES[1].on_tap_close_callback(None, lua.table_from({"pos": {"x": 105, "y": 310}}, recursive=True))
     assert len(footnotes(lua)) == 2 and "<b>weary</b>" in footnotes(lua)[1], "one tap should be enough to move to the next word"
+
+
+@pytest.mark.parametrize("key", ["RPgFwd", "LPgBack"])
+def test_a_page_button_closes_the_footnote_and_turns_the_page_in_one_press(reader, lua, key):
+    reader()
+    tap_word(lua, 4)
+    popup = lua.globals().FOOTNOTES[1]
+    bound = [list(keys.values()) for sequence in popup.key_events.TurnPage.values() for keys in sequence.values()]
+    assert bound == [["RPgFwd", "LPgFwd"], ["RPgBack", "LPgBack"]], "both page-forward and page-back buttons should be bound"
+    assert popup.onTurnPage(popup, None, key) is True, "the press should be taken"
+    assert lua.globals().CLOSED == 1, "the footnote should close"
+    assert events(lua) == [("KeyPress", key)], "and the reader should get the same press, to turn the page its own way"
+
+
+def test_a_reader_without_buttons_gets_no_key_bindings(reader, lua):
+    reader(keys=False)
+    tap_word(lua, 4)
+    assert lua.globals().FOOTNOTES[1].key_events.TurnPage is None, "there are no buttons to bind"
+
+
+def test_touching_the_screen_only_closes_a_footnote_or_opens_another(reader, lua):
+    reader()
+    tap_word(lua, 4)
+    lua.globals().FOOTNOTES[1].on_tap_close_callback(None, lua.table_from({"pos": {"x": 500, "y": 700}}, recursive=True))
+    assert events(lua) == [] and len(footnotes(lua)) == 1, "a tap off any marked word should do nothing beyond closing the footnote"
 
 
 def test_a_marker_stays_however_the_word_was_looked_up(reader, lua):

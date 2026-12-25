@@ -28,7 +28,7 @@ Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (als
 ## Use
 
 - **A marker**, a small square after a word's last letter, shows a hard word.
-- **Tap the word** for a footnote: its base form and up to three senses, each with its part of speech, and after them the word's meaning at sea, marked *sea*, where an old sailors' dictionary has one. Tap outside to close it, or tap another marked word to move to that one. Swipe the footnote to the left to open the word in your dictionaries.
+- **Tap the word** for a footnote: its base form and up to three senses, each with its part of speech, and after them the word's meaning at sea, marked *sea*, where an old sailors' dictionary has one. Tap outside to close it, or tap another marked word to move to that one; a touch never turns the page while a footnote is open. On a reader with page buttons, one press closes the footnote and turns the page. Swipe the footnote to the left to open the word in your dictionaries.
 - Definitions come from Chambers's Twentieth Century Dictionary of 1908, which is terse and at home in older prose; words it lacks are defined from Open English Wordnet.
 - A word with no definition opens your dictionaries straight away.
 - A tap anywhere else, and a long-press, do what they always did.

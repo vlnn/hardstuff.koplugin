@@ -228,7 +228,21 @@ function HardStuff:showFootnote(mark)
         end,
         on_tap_close_callback = function(_, ges) self:onTap(ges) end,
     }
+    self:letButtonsTurnPages(popup)
     UIManager:show(popup)
+end
+
+-- an open footnote takes every key press and knows only Back and Press, so page buttons would do nothing
+function HardStuff:letButtonsTurnPages(popup)
+    if not Device:hasKeys() then
+        return
+    end
+    popup.key_events.TurnPage = { { Device.input.group.PgFwd }, { Device.input.group.PgBack } }
+    popup.onTurnPage = function(_, _, key)
+        popup:onClose()
+        self.ui:handleEvent(Event:new("KeyPress", key))
+        return true
+    end
 end
 
 function HardStuff:explain(mark)
