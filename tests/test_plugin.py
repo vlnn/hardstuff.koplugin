@@ -423,7 +423,7 @@ def test_a_definition_is_one_sense_after_another(core, gloss, expected):
 
 def test_a_footnote_can_end_with_a_hint(core):
     assert core.footnote("weary", "adj: tired", "Know it? Tap the word again.").endswith(
-        "<div><small><i>Know it? Tap the word again.</i></small></div>"
+        '<div style="font-size:0.6em"><i>Know it? Tap the word again.</i></div>'
     ), "the hint should be the last, small line of the popup"
 
 
@@ -610,10 +610,37 @@ def test_a_known_word_can_be_made_hard_again(reader, lua):
     assert lua.globals().SETTINGS["hardstuff_known"]["wander"] is None, "and no longer be remembered as known"
 
 
+def open_menu(lua, plugin):
+    menu = lua.eval("""function(items)
+        local menu = { item_table = items, updates = 0, went_up = 0 }
+        menu.updateItems = function(self) self.updates = self.updates + 1 end
+        menu.backToUpperMenu = function(self) self.went_up = self.went_up + 1 end
+        return menu
+    end""")(plugin.knownItems(plugin))
+    return menu
+
+
+def test_a_word_tapped_in_the_known_list_leaves_it_at_once(reader, lua):
+    lua.globals().SETTINGS["hardstuff_known"] = lua.table_from({"wander": True, "cloak": True})
+    plugin, _, _, _ = reader()
+    menu = open_menu(lua, plugin)
+    menu.item_table[2].callback(menu)
+    assert [item.text for item in menu.item_table.values()] == ["cloak"], "wander should be gone from the open list"
+    assert (menu.updates, menu.went_up) == (1, 0), "and the list should be redrawn where it is"
+
+
+def test_the_known_list_closes_when_its_last_word_is_tapped(reader, lua):
+    lua.globals().SETTINGS["hardstuff_known"] = lua.table_from({"wander": True})
+    plugin, _, _, _ = reader()
+    menu = open_menu(lua, plugin)
+    menu.item_table[1].callback(menu)
+    assert (menu.updates, menu.went_up) == (0, 1), "an empty list has nothing to show, so the menu should go back up"
+
+
 def test_the_footnote_says_how_to_mark_a_word_as_known(reader, lua):
     reader()
     tap_word(lua, 4)
-    assert footnotes(lua)[0].endswith("<div><small><i>Know it? Tap the word again.</i></small></div>"), (
+    assert footnotes(lua)[0].endswith('<div style="font-size:0.6em"><i>Know it? Tap the word again.</i></div>'), (
         "the gesture should not have to be guessed"
     )
 

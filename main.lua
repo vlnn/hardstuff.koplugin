@@ -300,14 +300,21 @@ function HardStuff:forget(key)
     self:remember(key, false)
 end
 
+function HardStuff:showKnown(menu)
+    menu.item_table = self:knownItems()
+    if #menu.item_table == 0 then
+        menu:backToUpperMenu()
+    else
+        menu:updateItems()
+    end
+end
+
 function HardStuff:knownItems()
     local items = {}
     for _, key in ipairs(core.sorted_keys(self:known())) do
         table.insert(items, { text = key, keep_menu_open = true, callback = function(menu)
             self:forget(key)
-            if menu then
-                menu:updateItems()
-            end
+            self:showKnown(menu)
         end })
     end
     return items

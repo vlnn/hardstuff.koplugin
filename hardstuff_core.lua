@@ -498,7 +498,7 @@ function core.footnote(key, gloss, hint)
         table.insert(lines, core.sense_line(sense))
     end
     if hint then
-        table.insert(lines, "<div><small><i>" .. core.escaped(hint) .. "</i></small></div>")
+        table.insert(lines, '<div style="font-size:0.6em"><i>' .. core.escaped(hint) .. "</i></div>")
     end
     return table.concat(lines)
 end
