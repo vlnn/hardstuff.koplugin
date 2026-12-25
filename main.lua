@@ -218,10 +218,14 @@ function HardStuff:lookUp(mark)
     end)
 end
 
+function HardStuff:knowHint(mark)
+    return _("Know this word? Tap “") .. core.as_printed(mark.word) .. _("” on the page once more.")
+end
+
 function HardStuff:showFootnote(mark)
     local popup
     popup = FootnoteWidget:new{
-        html = core.footnote(mark.key, mark.gloss, _("Know it? Tap the word again.")),
+        html = core.footnote(mark.key, mark.gloss, self:knowHint(mark)),
         doc_font_name = self.ui.font and self.ui.font.font_face,
         doc_font_size = Device.screen:scaleBySize(self.ui.document.configurable.font_size),
         doc_margins = self.ui.document:getPageMargins(),

@@ -23,6 +23,7 @@ GLOSSES = (
 
 
 B1, B2, C1, C2, UNLISTED = 3, 4, 5, 6, 7
+HEADWORD = "<div style=\"font-family:'Noto Sans'; font-weight:bold; font-size:1.15em\">"
 LEVELS = {
     "the": 1,
     "and": 1,
@@ -445,6 +446,13 @@ def test_a_definition_is_one_sense_after_another(core, gloss, expected):
     )
 
 
+@pytest.mark.parametrize(
+    ("chunk", "expected"), [("wandered,", "wandered"), ("“Guffawing", "Guffawing"), ("mother—wearily", "mother"), ("1984", "1984")]
+)
+def test_the_hint_names_the_word_as_the_page_prints_it(core, chunk, expected):
+    assert core.as_printed(chunk) == expected, "the reader should see the very word to tap, without the punctuation around it"
+
+
 def test_a_footnote_can_end_with_a_hint(core):
     assert core.footnote("weary", "adj: tired", "Know it? Tap the word again.").endswith(
         '<div style="font-size:0.6em"><i>Know it? Tap the word again.</i></div>'
@@ -453,7 +461,7 @@ def test_a_footnote_can_end_with_a_hint(core):
 
 def test_a_footnote_names_the_word_and_lists_its_senses(core):
     assert core.footnote("weary", "adj: tired & worn; verb: exhaust") == (
-        "<div><b>weary</b></div><div><i>adj</i> tired &amp; worn</div><div><i>verb</i> exhaust</div>"
+        HEADWORD + "<b>weary</b></div><div><i>adj</i> tired &amp; worn</div><div><i>verb</i> exhaust</div>"
     ), "the popup should show the base word in bold and one line per sense, safely escaped"
 
 
@@ -534,7 +542,7 @@ def test_a_book_in_another_language_is_left_alone(reader, lua):
 def test_tapping_a_hard_word_opens_its_footnote(reader, lua):
     reader()
     assert tap_word(lua, 4) is True, "the tap should be taken, so the page does not turn"
-    assert footnotes(lua)[0].startswith("<div><b>wander</b></div><div><i>verb</i> move about aimlessly</div>"), (
+    assert footnotes(lua)[0].startswith(HEADWORD + "<b>wander</b></div><div><i>verb</i> move about aimlessly</div>"), (
         "the popup should define the word"
     )
 
@@ -682,7 +690,7 @@ def test_the_known_list_closes_when_its_last_word_is_tapped(reader, lua):
 def test_the_footnote_says_how_to_mark_a_word_as_known(reader, lua):
     reader()
     tap_word(lua, 4)
-    assert footnotes(lua)[0].endswith('<div style="font-size:0.6em"><i>Know it? Tap the word again.</i></div>'), (
+    assert footnotes(lua)[0].endswith('<div style="font-size:0.6em"><i>Know this word? Tap “wandered” on the page once more.</i></div>'), (
         "the gesture should not have to be guessed"
     )
 

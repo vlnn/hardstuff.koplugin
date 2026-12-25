@@ -4,6 +4,8 @@ local core = {}
 core.LEVELS = { "A1", "A2", "B1", "B2", "C1", "C2" }
 core.UNLISTED = #core.LEVELS + 1
 core.SHORTEST_UNLISTED = 3
+-- KOReader's own Noto Sans always has a bold face; a book font used for footnotes may not
+core.HEADWORD = "<div style=\"font-family:'Noto Sans'; font-weight:bold; font-size:1.15em\">"
 -- a line's box starts above its capitals by about a fifth of its height; a hint may sit that far into it
 core.TUCKED_IN = 0.15
 
@@ -527,8 +529,12 @@ function core.sense_line(sense)
     return "<div>" .. kind .. core.escaped(sense.meaning) .. "</div>"
 end
 
+function core.as_printed(chunk)
+    return core.pieces(chunk)[1] or chunk
+end
+
 function core.footnote(key, gloss, hint)
-    local lines = { "<div><b>" .. core.escaped(key) .. "</b></div>" }
+    local lines = { core.HEADWORD .. "<b>" .. core.escaped(key) .. "</b></div>" }
     for _, sense in ipairs(core.senses(gloss)) do
         table.insert(lines, core.sense_line(sense))
     end
