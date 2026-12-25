@@ -167,3 +167,27 @@ def test_aliases_are_written_among_the_definitions(tmp_path):
     assert hardwords.explained(words, packed.getvalue()).read_text(encoding="utf-8") == (
         "geese\t=goose\ngoose\tnoun: a web-footed long-necked bird\n"
     ), "the plugin should find geese beside goose"
+
+
+LEVELLED = {"sheet": 2, "bear": 4}
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [
+        ("futtock", "sea: a crooked timber of a ship"),
+        ("bear", "verb: carry; sea: to bear up is to put the helm up"),
+        ("sheet", None),
+    ],
+)
+def test_another_dictionary_adds_its_sense_after_the_others(word, expected):
+    meanings = {"futtock": "a crooked timber of a ship", "bear": "to bear up is to put the helm up", "sheet": "a rope fastened to a sail"}
+    added = hardwords.with_more({"bear": "verb: carry"}, meanings, "sea", LEVELLED)
+    assert added.get(word) == expected, f"{word} should give {expected!r}: an easy word is never marked, so it needs no sense"
+
+
+def test_more_dictionaries_are_named_with_their_labels(tmp_path):
+    (tmp_path / "sea.zip").write_bytes(b"zipped")
+    assert hardwords.labelled([f"sea={tmp_path / 'sea.zip'}"]) == [("sea", b"zipped")], (
+        "each should be read under the label before the equals sign"
+    )

@@ -8,12 +8,14 @@ import re
 import urllib.request
 from pathlib import Path
 
-from hardwords import wordnet
+from hardwords import stardict, wordnet
 
 PROFILES = "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/master"
 SOURCES = (f"{PROFILES}/cefrj-vocabulary-profile-1.5.csv", f"{PROFILES}/octanove-vocabulary-profile-c1c2-1.0.csv")
 WORDNET = "https://github.com/globalwordnet/english-wordnet/releases/download/2026-edition/english-wordnet-2026.zip"
 COUNTS = "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip"
+SAILORS = "https://raw.githubusercontent.com/vlnn/koreader-dicts/main/sailors-word-book-stardict.zip"
+MORE = (f"sea={SAILORS}",)
 WORDS = Path(__file__).parent.parent / "words.tsv"
 GLOSSES = "glosses.tsv"
 AGENT = "hardwords/0.1 (https://github.com/vlnn/hardstuff.koplugin)"
@@ -294,9 +296,21 @@ def aliases(glosses: dict) -> dict:
     return {form: lemma for form, lemma in found.items() if form not in glosses}
 
 
-def explained(words: Path, archive: bytes, counted: bytes | None = None) -> Path:
+def is_marked(word: str, levels: dict) -> bool:
+    return levels.get(word, wordnet.UNLISTED) >= wordnet.EASY
+
+
+def with_more(glosses: dict, meanings: dict, label: str, levels: dict) -> dict:
+    senses = {word: f"{label}: {text}" for word, text in meanings.items() if is_marked(word, levels)}
+    return {**glosses, **{word: "; ".join(filter(None, [glosses.get(word), sense])) for word, sense in senses.items()}}
+
+
+def explained(words: Path, archive: bytes, counted: bytes | None = None, more=()) -> Path:
+    levels = levels_in(words)
     counts = wordnet.counts_in(wordnet.files_of(counted)[wordnet.SENSES]) if counted else {}
-    glosses = wordnet.glosses(wordnet.files_of(archive), levels_in(words), counts)
+    glosses = wordnet.glosses(wordnet.files_of(archive), levels, counts)
+    for label, dictionary in more:
+        glosses = with_more(glosses, stardict.meanings(dictionary), label, levels)
     return written(words.with_name(GLOSSES), table({**aliases(glosses), **glosses}))
 
 
@@ -309,6 +323,7 @@ def arguments(argv=None) -> argparse.Namespace:
     parser.add_argument("--from", dest="sources", nargs="+", default=list(SOURCES), help="CEFR word lists, as paths or addresses")
     parser.add_argument("--wordnet", default=WORDNET, help="a wordnet in Princeton's database format, zipped, as a path or an address")
     parser.add_argument("--counts", default=COUNTS, help="a wordnet whose sense counts rank the senses, or 'none'")
+    parser.add_argument("--more", nargs="*", default=list(MORE), help="StarDict dictionaries to add senses from, each as label=zip")
     parser.add_argument("--no-definitions", dest="definitions", action="store_false", help="make the levels only")
     parser.add_argument("--to", dest="target", type=Path, default=WORDS, help="where to write words.tsv; glosses.tsv goes beside it")
     return parser.parse_args(argv)
@@ -318,11 +333,15 @@ def counted(source: str) -> bytes | None:
     return None if source == "none" else read_or_fetched(source)
 
 
+def labelled(more: list) -> list:
+    return [(label, read_or_fetched(source)) for label, _, source in (each.partition("=") for each in more)]
+
+
 def main_with(chosen: argparse.Namespace) -> None:
     words = made(chosen.target, text_of, chosen.sources)
     print(f"{rows_in(words)} forms in {words}")
     if chosen.definitions:
-        definitions = explained(words, read_or_fetched(chosen.wordnet), counted(chosen.counts))
+        definitions = explained(words, read_or_fetched(chosen.wordnet), counted(chosen.counts), labelled(chosen.more))
         print(f"{rows_in(definitions)} definitions in {definitions}")
 
 

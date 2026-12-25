@@ -20,7 +20,7 @@ Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (als
 ## Use
 
 - **A marker**, a small square after a word's last letter, shows a hard word.
-- **Tap the word** for a footnote: its base form and up to three senses, each with its part of speech. Tap outside to close it, or tap another marked word to move to that one. Swipe the footnote to the left to open the word in your dictionaries.
+- **Tap the word** for a footnote: its base form and up to three senses, each with its part of speech, and after them the word's meaning at sea, marked *sea*, where an old sailors' dictionary has one. Tap outside to close it, or tap another marked word to move to that one. Swipe the footnote to the left to open the word in your dictionaries.
 - A word with no definition opens your dictionaries straight away.
 - A tap anywhere else, and a long-press, do what they always did.
 
@@ -51,6 +51,7 @@ Counted over *The Adventures of Sherlock Holmes* and *Pride and Prejudice* at C1
 
 - It does not know which sense is meant. The footnote lists the senses counted as most common, which for a rare word may not include the one in front of you.
 - It marks words, not phrases: *give up* is two easy words.
+- A sea meaning is shown only for words that are marked anyway: *yard* and *stay* are easy words and stay unmarked, whatever they mean aboard.
 - Function words and archaisms that wordnets leave out (*amid*, *whilst*, *whither*) are marked but have no definition.
 - A tap on a marked word does not turn the page; tap beside it.
 - It works in every format KOReader reflows (EPUB, FB2, MOBI and the like) on a touch screen, not in pdf or djvu, and is off for a book whose metadata names another language.
@@ -64,7 +65,7 @@ uv sync
 make data
 ```
 
-That downloads two CEFR vocabulary profiles, Open English Wordnet 2026 and, for its sense counts, Princeton WordNet 3.0. Other sources of the same shape can be passed; see `uv run python -m hardwords --help`. Both files are plain text, one `word<TAB>value` per line, and can be edited by hand: change `god	4` to `god	1` in `words.tsv` and that word is no longer hard.
+That downloads two CEFR vocabulary profiles, Open English Wordnet 2026, Princeton WordNet 3.0 for its sense counts, and Admiral Smyth's *Sailor's Word-Book* of 1867 as a StarDict dictionary. Any other StarDict dictionary can add a labelled sense the same way: `--more sea=sailors.zip law=legal.zip`. Other sources of the same shape can be passed; see `uv run python -m hardwords --help`. Both files are plain text, one `word<TAB>value` per line, and can be edited by hand: change `god	4` to `god	1` in `words.tsv` and that word is no longer hard.
 
 `make test` runs the tests, which exercise the plugin under LuaJIT with KOReader's modules replaced by stand-ins. `make zip` packs the files the reader needs into `hardstuff.koplugin.zip`.
 
@@ -74,7 +75,7 @@ That downloads two CEFR vocabulary profiles, Open English Wordnet 2026 and, for 
 | --- | --- |
 | The plugin and `hardwords` (all code and this documentation) | [GNU Affero General Public License v3.0](LICENSE), the licence of KOReader itself |
 | `words.tsv` | Creative Commons Attribution-ShareAlike 4.0; the CEFR-J rows under the CEFR-J terms |
-| `glosses.tsv` | Creative Commons Attribution 4.0, with the Open English Wordnet and Princeton WordNet notices |
+| `glosses.tsv` | Creative Commons Attribution 4.0, with the Open English Wordnet and Princeton WordNet notices; the *sea* senses are public domain |
 
 The data files are separate works that the plugin reads; they are not part of the program and the AGPL does not extend to them. Their sources, the changes made to them and the notices they must carry are in [DATA-LICENSES.md](DATA-LICENSES.md), which is packed with them.
 
