@@ -191,3 +191,26 @@ def test_more_dictionaries_are_named_with_their_labels(tmp_path):
     assert hardwords.labelled([f"sea={tmp_path / 'sea.zip'}"]) == [("sea", b"zipped")], (
         "each should be read under the label before the equals sign"
     )
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [("amid", "prep: in the middle"), ("bear", "verb: carry"), ("sheet", None)],
+)
+def test_an_older_dictionary_defines_only_what_is_still_undefined(word, expected):
+    older = {"amid": "prep: in the middle", "bear": "verb: to carry or support", "sheet": "noun: a large, thin piece of anything"}
+    assert hardwords.with_fallback({"bear": "verb: carry"}, older, LEVELLED).get(word) == expected, (
+        f"{word} should give {expected!r}: the wordnet comes first, and easy words need nothing"
+    )
+
+
+def test_the_fallback_reaches_the_definitions_file(tmp_path):
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as archive:
+        archive.writestr("oewn/index.sense", "goose%1:05:00:: 01858313 1 0\n")
+        archive.writestr("oewn/data.noun", "01858313 05 n 01 goose 0 000 | a web-footed long-necked bird  \n")
+    words = hardwords.written(tmp_path / "words.tsv", "bird\t1\n")
+    older = ["AMID, a-mid', _prep._ in the middle or midst: among."]
+    assert "amid\tprep: in the middle or midst, among\n" in hardwords.explained(words, packed.getvalue(), fallback=older).read_text(
+        encoding="utf-8"
+    ), "a word only the older dictionary knows should be defined from it"

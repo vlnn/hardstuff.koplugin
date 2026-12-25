@@ -8,12 +8,20 @@ import re
 import urllib.request
 from pathlib import Path
 
-from hardwords import stardict, wordnet
+from hardwords import chambers, stardict, wordnet
 
 PROFILES = "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/master"
 SOURCES = (f"{PROFILES}/cefrj-vocabulary-profile-1.5.csv", f"{PROFILES}/octanove-vocabulary-profile-c1c2-1.0.csv")
 WORDNET = "https://github.com/globalwordnet/english-wordnet/releases/download/2026-edition/english-wordnet-2026.zip"
 COUNTS = "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip"
+GUTENBERG = "https://raw.githubusercontent.com/GITenberg/Chambers-s-Twentieth-Century-Dictionary"
+CHAMBERS = (
+    f"{GUTENBERG}--part-1-of-4--A-D-_37683/master/37683-8.txt",
+    f"{GUTENBERG}--part-2-of-4--E-M-_38538/master/38538-8.txt",
+    f"{GUTENBERG}--part-3-of-4--N-R-_38699/master/38699-8.txt",
+    f"{GUTENBERG}--part-4-of-4--S-Z-and-supplements-_38700/master/38700-8.txt",
+)
+LATIN = "latin-1"
 SAILORS = "https://raw.githubusercontent.com/vlnn/koreader-dicts/main/sailors-word-book-stardict.zip"
 MORE = (f"sea={SAILORS}",)
 WORDS = Path(__file__).parent.parent / "words.tsv"
@@ -305,10 +313,15 @@ def with_more(glosses: dict, meanings: dict, label: str, levels: dict) -> dict:
     return {**glosses, **{word: "; ".join(filter(None, [glosses.get(word), sense])) for word, sense in senses.items()}}
 
 
-def explained(words: Path, archive: bytes, counted: bytes | None = None, more=()) -> Path:
+def with_fallback(glosses: dict, meanings: dict, levels: dict) -> dict:
+    missing = {word: text for word, text in meanings.items() if word not in glosses and is_marked(word, levels)}
+    return {**glosses, **missing}
+
+
+def explained(words: Path, archive: bytes, counted: bytes | None = None, more=(), fallback=()) -> Path:
     levels = levels_in(words)
     counts = wordnet.counts_in(wordnet.files_of(counted)[wordnet.SENSES]) if counted else {}
-    glosses = wordnet.glosses(wordnet.files_of(archive), levels, counts)
+    glosses = with_fallback(wordnet.glosses(wordnet.files_of(archive), levels, counts), chambers.meanings(fallback), levels)
     for label, dictionary in more:
         glosses = with_more(glosses, stardict.meanings(dictionary), label, levels)
     return written(words.with_name(GLOSSES), table({**aliases(glosses), **glosses}))
@@ -323,6 +336,9 @@ def arguments(argv=None) -> argparse.Namespace:
     parser.add_argument("--from", dest="sources", nargs="+", default=list(SOURCES), help="CEFR word lists, as paths or addresses")
     parser.add_argument("--wordnet", default=WORDNET, help="a wordnet in Princeton's database format, zipped, as a path or an address")
     parser.add_argument("--counts", default=COUNTS, help="a wordnet whose sense counts rank the senses, or 'none'")
+    parser.add_argument(
+        "--fallback", nargs="*", default=list(CHAMBERS), help="Chambers's dictionary of 1908 as text, for words the wordnet lacks"
+    )
     parser.add_argument("--more", nargs="*", default=list(MORE), help="StarDict dictionaries to add senses from, each as label=zip")
     parser.add_argument("--no-definitions", dest="definitions", action="store_false", help="make the levels only")
     parser.add_argument("--to", dest="target", type=Path, default=WORDS, help="where to write words.tsv; glosses.tsv goes beside it")
@@ -337,11 +353,17 @@ def labelled(more: list) -> list:
     return [(label, read_or_fetched(source)) for label, _, source in (each.partition("=") for each in more)]
 
 
+def old_texts(sources: list) -> list:
+    return [read_or_fetched(source).decode(LATIN) for source in sources]
+
+
 def main_with(chosen: argparse.Namespace) -> None:
     words = made(chosen.target, text_of, chosen.sources)
     print(f"{rows_in(words)} forms in {words}")
     if chosen.definitions:
-        definitions = explained(words, read_or_fetched(chosen.wordnet), counted(chosen.counts), labelled(chosen.more))
+        definitions = explained(
+            words, read_or_fetched(chosen.wordnet), counted(chosen.counts), labelled(chosen.more), old_texts(chosen.fallback)
+        )
         print(f"{rows_in(definitions)} definitions in {definitions}")
 
 

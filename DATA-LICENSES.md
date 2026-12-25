@@ -15,12 +15,13 @@ Word forms with a CEFR level from 1 (A1) to 6 (C2), made by `hardwords` from two
 
 ## glosses.tsv
 
-Definitions of English words, up to three senses each, a nautical sense where there is one, and pointers from irregular forms to their base, made by `hardwords` from Open English Wordnet 2026 and *The Sailor's Word-Book*. The definitions are theirs. What was changed: one-word lemmas only, up to three senses chosen and ordered, examples and bracketed asides removed, definitions over 140 characters cut, parts of speech written out, pointers added; of each nautical article only the opening is kept, without its cross-references.
+Definitions of English words, up to three senses each, a nautical sense where there is one, and pointers from irregular forms to their base, made by `hardwords` from Open English Wordnet 2026, Chambers's Twentieth Century Dictionary and *The Sailor's Word-Book*. The definitions are theirs. What was changed: one-word lemmas only, up to three senses chosen and ordered, examples and bracketed asides removed, definitions over 140 characters cut, parts of speech written out, pointers added; of each nautical article only the opening is kept, without its cross-references; of each Chambers's entry the pronunciation, etymology and field labels are dropped, its senses are joined by commas, and at most two parts of speech are kept.
 
 | Part | Source | Terms |
 | --- | --- | --- |
 | Definitions | [Open English Wordnet](https://en-word.net/) 2026, the Open English Wordnet team; derived from Princeton WordNet | [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/), and the notice below |
 | Order of senses | Sense counts of Princeton WordNet 3.0, Princeton University | WordNet licence, below |
+| Definitions of words the wordnet lacks (about 26,000) | *Chambers's Twentieth Century Dictionary of the English Language*, edited by Rev. Thomas Davidson, W. & R. Chambers, 1908; text from Project Gutenberg eBooks #37683, #38538, #38699 and #38700 | Public domain |
 | Senses marked `sea:` | *The Sailor's Word-Book: An Alphabetical Digest of Nautical Terms*, Admiral W. H. Smyth, edited by Sir E. Belcher, 1867; text from Project Gutenberg eBook #26000, as the StarDict dictionary in [vlnn/koreader-dicts](https://github.com/vlnn/koreader-dicts) | Public domain |
 
 `glosses.tsv` is offered under Creative Commons Attribution 4.0 International. To share the file or anything made from it, credit Open English Wordnet and Princeton WordNet, link the licence, say what you changed, and keep the two notices below.
