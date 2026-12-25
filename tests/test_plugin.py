@@ -558,6 +558,24 @@ def test_a_hard_word_without_a_definition_goes_to_the_dictionary(reader, lua):
     assert footnotes(lua) == [] and events(lua) == [("LookupWord", "frabjous")], "with nothing to show, the dictionary should be asked"
 
 
+def test_a_dictionary_lookup_is_asked_for_after_the_tap_and_knows_where_the_word_is(reader, lua):
+    reader(words=[*PAGE, "frabjous"])
+    lua.execute("LATER = {}; package.loaded['ui/uimanager'].nextTick = function(_, task) table.insert(LATER, task) end")
+    tap_word(lua, 11)
+    assert events(lua) == [], "the lookup should wait until the tap itself has been dealt with"
+    lua.execute("LATER[1]()")
+    asked = lua.globals().EVENTS[1]
+    assert (asked.name, asked.args[1], asked.args[2]) == ("LookupWord", "frabjous", False), "then the word should be looked up as it stands"
+    assert asked.args[3][1].y == 11 * 60, "with its place on the page, so the dictionary window opens beside it"
+
+
+def test_a_tap_that_fails_says_why_in_the_status(reader, lua):
+    plugin, _, _, _ = reader()
+    lua.execute("package.loaded['ui/widget/footnotewidget'].new = function() error('no popup today') end")
+    assert tap_word(lua, 4) is True, "the tap was on a marked word and should still be taken"
+    assert "no popup today" in plugin.status(plugin), "what went wrong should be readable under Status"
+
+
 def test_without_the_definitions_file_every_tap_goes_to_the_dictionary(reader, lua):
     _, paint, _, _ = reader(glosses=None)
     assert paint() == 3, "hard words should still be marked"

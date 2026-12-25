@@ -211,8 +211,11 @@ function HardStuff:paintMarks(bb)
     end
 end
 
+-- KOReader drops a lookup that any input interrupts in its first moments, and the tap that asked for it is still being handled
 function HardStuff:lookUp(mark)
-    self.ui:handleEvent(Event:new("LookupWord", mark.word))
+    UIManager:nextTick(function()
+        self.ui:handleEvent(Event:new("LookupWord", mark.word, false, mark.boxes))
+    end)
 end
 
 function HardStuff:showFootnote(mark)
@@ -267,7 +270,10 @@ function HardStuff:onTap(ges)
     if not mark then
         return false
     end
-    self:explain(mark)
+    local ok, problem = pcall(self.explain, self, mark)
+    if not ok then
+        self.problem = tostring(problem)
+    end
     return true
 end
 
