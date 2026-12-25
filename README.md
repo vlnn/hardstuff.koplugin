@@ -8,6 +8,14 @@ A [KOReader](https://koreader.rocks) plugin that marks the hard English words on
 
 Which words count as hard is decided by CEFR level: you choose C1 or C2 "and harder", and rare words no list has count as hardest.
 
+## Why
+
+KOReader already has dictionaries: long-press a word and the full article opens. That works when you know you need it. Reading a book above your level, three things get in the way, and this plugin is for those.
+
+- **To show the hard words before you trip over them.** A marker says "this one is worth a look" while you read, so you do not have to decide, word by word, whether you only half know it. Nothing else on the page changes.
+- **To give the meaning at a glance, not an article.** One tap opens a few lines at the foot of the page: the base form, the part of speech, a short definition. You read it and go on, with the sentence still in your head. The full dictionary is one swipe away when a glance is not enough.
+- **To let you move the line between easy and hard.** What counts as hard is a setting, not a property of the book: C1 or C2 and harder, with or without the rare words no list has, switched off for one book and left on for the next. As your English grows, or the book changes, you change the level and the page follows at once.
+
 ## Install
 
 Either way, the folder must end up named `hardstuff.koplugin` inside KOReader's `plugins` folder (on a Kobo: `.adds/koreader/plugins/`).
