@@ -40,7 +40,10 @@ function(plugin_class, painted, saved, language, kept)
     plugin = plugin_class:new{ ui = ui, view = view, path = "/plugins/hardstuff.koplugin" }
     plugin:init()
     plugin:onReaderReady()
-    local bb = { paintRect = function(_, x, y, w, h) table.insert(painted, { x = x, y = y, w = w, h = h }) end }
+    local bb = {
+        paintRect = function(_, x, y, w, h) table.insert(painted, { x = x, y = y, w = w, h = h }) end,
+        paintBorder = function(_, x, y, w, h, border) table.insert(painted, { x = x, y = y, w = w, h = h, border = border }) end,
+    }
     return plugin, function()
         while #painted > 0 do table.remove(painted) end
         if view.module then view.module:paintTo(bb, 0, 0) end

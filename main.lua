@@ -14,6 +14,7 @@ local SETTING = "hardstuff"
 local LEVEL = "hardstuff_level"
 local UNLISTED = "hardstuff_unlisted"
 local KNOWN = "hardstuff_known"
+local UNDEFINED = "hardstuff_undefined"
 local WORDS = "words.tsv"
 local GLOSSES = "glosses.tsv"
 local EASIEST_OFFERED = 5
@@ -86,6 +87,10 @@ end
 
 function HardStuff:withUnlisted()
     return G_reader_settings:readSetting(UNLISTED) ~= false
+end
+
+function HardStuff:withUndefined()
+    return G_reader_settings:readSetting(UNDEFINED) ~= false
 end
 
 function HardStuff:isReading()
@@ -164,7 +169,8 @@ function HardStuff:readPage()
         return {}
     end
     local found, words = core.walk(self:pageOf(shown), self:isHard(), MOST_WORDS, self.names)
-    local marks = self:withBoxes(core.unknown(found, self:known()))
+    local wanted = self:withUndefined() and found or core.defined_only(found)
+    local marks = self:withBoxes(core.unknown(wanted, self:known()))
     local took = math.floor((os.clock() - started) * 1000)
     self.last = { words = words, marked = #marks, defined_here = self:defined(marks), took = took }
     return marks
@@ -192,6 +198,15 @@ function HardStuff:markerSide()
     return Size.line.thick * 2
 end
 
+-- a full square promises a footnote; an empty one only says the word is rare
+function HardStuff:paintMarker(bb, marker, is_defined)
+    if is_defined then
+        bb:paintRect(marker.x, marker.y, marker.w, marker.h, Blitbuffer.COLOR_BLACK)
+    else
+        bb:paintBorder(marker.x, marker.y, marker.w, marker.h, core.outline(marker.w), Blitbuffer.COLOR_BLACK)
+    end
+end
+
 function HardStuff:paintMarks(bb)
     if not self:isReading() then
         return
@@ -205,8 +220,7 @@ function HardStuff:paintMarks(bb)
     for _, mark in ipairs(marks) do
         local box = core.last_box(mark)
         if box then
-            local marker = core.marker(box, spacing, side)
-            bb:paintRect(marker.x, marker.y, marker.w, marker.h, Blitbuffer.COLOR_BLACK)
+            self:paintMarker(bb, core.marker(box, spacing, side), mark.gloss ~= nil)
         end
     end
 end
@@ -370,6 +384,11 @@ function HardStuff:setLevel(least)
     self:repaint()
 end
 
+function HardStuff:toggleUndefined()
+    G_reader_settings:saveSetting(UNDEFINED, not self:withUndefined())
+    self:repaint()
+end
+
 function HardStuff:toggleUnlisted()
     G_reader_settings:saveSetting(UNLISTED, not self:withUnlisted())
     self:repaint()
@@ -426,6 +445,11 @@ function HardStuff:addToMainMenu(menu_items)
                 text = _("Also words outside the list"),
                 checked_func = function() return self:withUnlisted() end,
                 callback = function() self:toggleUnlisted() end,
+            },
+            {
+                text = _("Also words that have no footnote"),
+                checked_func = function() return self:withUndefined() end,
+                callback = function() self:toggleUndefined() end,
             },
             {
                 text = _("Known words (tap one to mark it again)"),

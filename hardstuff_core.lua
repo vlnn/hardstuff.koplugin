@@ -453,6 +453,20 @@ function core.walk(page, hard, most, names)
     return marks, #words
 end
 
+function core.defined_only(marks)
+    local found = {}
+    for _, mark in ipairs(marks) do
+        if mark.gloss then
+            table.insert(found, mark)
+        end
+    end
+    return found
+end
+
+function core.outline(side)
+    return math.max(1, math.floor(side / 4))
+end
+
 function core.unknown(marks, known)
     local found = {}
     for _, mark in ipairs(marks) do

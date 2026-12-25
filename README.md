@@ -27,7 +27,7 @@ Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (als
 
 ## Use
 
-- **A marker**, a small square after a word's last letter, shows a hard word.
+- **A marker**, a small square after a word's last letter, shows a hard word. A full square has a footnote behind it. An empty square marks a rare word that none of the plugin's dictionaries define, an invented one such as *holodisks* for instance: a tap on it opens your own dictionaries.
 - **Tap the word** for a footnote: its base form and up to three senses, each with its part of speech, and after them the word's meaning at sea, marked *sea*, where an old sailors' dictionary has one. Tap outside to close it, or tap another marked word to move to that one; a touch never turns the page while a footnote is open. On a reader with page buttons, one press closes the footnote and turns the page. Swipe the footnote to the left to open the word in your dictionaries.
 - Definitions come from Chambers's Twentieth Century Dictionary of 1908, which is terse and at home in older prose; words it lacks are defined from Open English Wordnet.
 - **Tap the same word again**, while its footnote is open, to say you know it. Its marker goes, in every book and under every form of the word, and a short message confirms it. **Known words** in the menu lists them; tap one there to have it marked again.
@@ -41,6 +41,7 @@ Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (als
 | Mark hard words in this book | switches the plugin off or on for the open book |
 | Level | C1 or C2 and harder, for every book; C1 to begin with |
 | Also words outside the list | whether words no CEFR list has are marked |
+| Also words that have no footnote | whether rare words the plugin cannot define get their empty marker; off, only words with a footnote are marked |
 | Known words | the words you said you know; tap one to have it marked again |
 | Status | whether the files loaded, and what the last page cost |
 

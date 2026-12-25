@@ -472,6 +472,7 @@ def reader(lua):
     world.SETTINGS = lua.table_from({})
     world.FOOTNOTES, world.EVENTS = lua.table_from([]), lua.table_from([])
     painted, shown, saved = lua.execute(STUBS)
+    world.PAINTED = painted
     plugin_class = lua.execute((PLUGIN / "main.lua").read_text(encoding="utf-8"))
     make = lua.eval(READER)
 
@@ -685,6 +686,29 @@ def test_the_known_list_closes_when_its_last_word_is_tapped(reader, lua):
     menu = open_menu(lua, plugin)
     menu.item_table[1].callback(menu)
     assert (menu.updates, menu.went_up) == (0, 1), "an empty list has nothing to show, so the menu should go back up"
+
+
+def empty_markers(lua) -> int:
+    return len([mark for mark in lua.globals().PAINTED.values() if mark.border])
+
+
+@pytest.mark.parametrize(("side", "border"), [(4, 1), (10, 2), (2, 1)])
+def test_an_empty_marker_has_a_thin_outline(core, side, border):
+    assert core.outline(side) == border, "the outline should be a quarter of the marker, and never vanish"
+
+
+def test_a_hard_word_without_a_footnote_gets_an_empty_marker(reader, lua):
+    _, paint, _, _ = reader(words=[*PAGE, "holodisks"])
+    assert paint() == 4, "the word no dictionary has should still be marked"
+    assert empty_markers(lua) == 1, "but with an empty square, so a tap is known to lead to the dictionaries, not a footnote"
+
+
+def test_words_without_a_footnote_can_be_left_unmarked(reader, lua):
+    plugin, paint, _, _ = reader(words=[*PAGE, "holodisks"])
+    plugin.toggleUndefined(plugin)
+    assert paint() == 3 and empty_markers(lua) == 0, "only words that open a footnote should be marked"
+    assert tap_word(lua, 11) is False, "and a tap on the unmarked word should be left to KOReader"
+    assert lua.globals().SETTINGS["hardstuff_undefined"] is False, "the choice should hold for every book"
 
 
 def test_the_footnote_says_how_to_mark_a_word_as_known(reader, lua):
