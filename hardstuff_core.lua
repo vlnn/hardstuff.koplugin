@@ -339,12 +339,47 @@ function core.wanted(level, least, with_unlisted)
     return level ~= nil and level >= least and (with_unlisted or level ~= core.UNLISTED)
 end
 
+core.SHORTEST_PART = 3
+
+function core.harder(one_key, one_level, other_key, other_level)
+    if other_level > one_level then
+        return other_key, other_level
+    end
+    return one_key, one_level
+end
+
+-- a word no dictionary has may be two plain words run together: "wiseheads" is wise and heads
+function core.compound(word, levels)
+    for at = core.SHORTEST_PART, #word - core.SHORTEST_PART do
+        local left, left_level = core.listed(word:sub(1, at), levels)
+        local right, right_level = core.listed(word:sub(at + 1), levels)
+        if left and right then
+            return core.harder(left, left_level, right, right_level)
+        end
+    end
+end
+
+function core.settled(key, level, levels, shelves)
+    local known_as, gloss = core.explained(key, shelves)
+    if gloss or level ~= core.UNLISTED then
+        return known_as, level, gloss
+    end
+    local part, part_level = core.compound(key, levels)
+    if not part then
+        return known_as, level, nil
+    end
+    local part_known_as, part_gloss = core.explained(part, shelves)
+    return part_known_as, part_level, part_gloss
+end
+
 function core.hard_in(chunk, levels, least, with_unlisted, shelves, opening)
     for at, token in ipairs(core.pieces(chunk)) do
-        local key, level = core.judged(token, levels, shelves, at == 1 and opening or nil)
-        if core.wanted(level, least, with_unlisted) then
-            local known_as, gloss = core.explained(key, shelves)
-            return known_as, level, gloss
+        local judged_key, judged_level = core.judged(token, levels, shelves, at == 1 and opening or nil)
+        if core.wanted(judged_level, least, with_unlisted) then
+            local key, level, gloss = core.settled(judged_key, judged_level, levels, shelves)
+            if core.wanted(level, least, with_unlisted) then
+                return key, level, gloss
+            end
         end
     end
 end

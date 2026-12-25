@@ -53,7 +53,7 @@ Each time a page is shown, the plugin reads the words on it, at most 500, and ju
 - **A frequent word the list does not have** counts as known: the 25,000 most frequent English word forms are never marked unless the list itself rates them C1 or C2. This is why *integer* and *wharf* are left alone.
 - **Any other word the list does not have** counts as harder than C2, when it is written in lower case, has three letters or more and a vowel.
 - **A capitalised word** is hard when the list says so. An unlisted one is taken for a name and left alone, unless it opens a sentence or a speech, the dictionary defines it, and it has not been seen capitalised in mid-sentence since the book was opened: then the capital is only its place, and *Pshaw!* or *Tottering, he…* is marked.
-- Words with *n't* are never hard. A hyphenated word is as hard as its hardest part.
+- Words with *n't* are never hard. A hyphenated word is as hard as its hardest part, and so is a word no dictionary defines that is two listed words run together: *wiseheads* is *wise* and *heads*, both easy, and is left alone.
 
 ## What to expect
 

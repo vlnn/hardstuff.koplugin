@@ -301,6 +301,30 @@ def test_a_graded_form_is_as_hard_as_its_adjective_unless_it_is_a_word_of_its_ow
     assert (found[0] if found else None) == expected, f"{chunk} at level {least} should give {expected}"
 
 
+@pytest.mark.parametrize(
+    ("chunk", "expected"),
+    [
+        ("oldman", None),
+        ("wiseheads", None),
+        ("cloakman", ("cloak", C2, "noun: anything that covers or conceals")),
+        ("manwander", ("wander", C1, "verb: move about aimlessly")),
+        ("frabjous", ("frabjous", UNLISTED, None)),
+        ("guffawman", ("guffawman", UNLISTED, None)),
+        ("thego", ("thego", UNLISTED, None)),
+    ],
+)
+def test_an_undefined_word_made_of_two_listed_words_is_as_hard_as_the_harder_one(core, shelves, chunk, expected):
+    levels = core.parse_words(WORDS + "wise\t2\nhead\t1\n")[0]
+    found = core.hard_in(chunk, levels, C1, True, shelves)
+    assert (tuple(found) if found else None) == expected, (
+        f"{chunk} should give {expected}: two easy words run together are easy, and parts shorter than three letters do not count"
+    )
+
+
+def test_a_word_the_dictionary_defines_is_never_taken_apart(core, levels, shelves):
+    assert tuple(core.hard_in("goose", levels, C1, True, shelves))[0] == "goose", "goose is a word, not go and ose"
+
+
 def test_an_irregular_form_of_a_listed_word_borrows_its_definition(core, levels):
     shelves = core.shelved("seek\tverb: try to find\nsought\t=seek\n")
     assert tuple(core.hard_in("sought", levels, B2, True, shelves)) == ("seek", C1, "verb: try to find"), (
