@@ -13,6 +13,7 @@ local _ = require("gettext")
 local SETTING = "hardstuff"
 local LEVEL = "hardstuff_level"
 local UNLISTED = "hardstuff_unlisted"
+local KNOWN = "hardstuff_known"
 local WORDS = "words.tsv"
 local GLOSSES = "glosses.tsv"
 local EASIEST_OFFERED = 5
@@ -136,8 +137,8 @@ end
 
 function HardStuff:isHard()
     local levels, least, with_unlisted, shelves = self.levels, self:least(), self:withUnlisted(), self.shelves
-    return function(chunk)
-        return core.hard_in(chunk or "", levels, least, with_unlisted, shelves)
+    return function(chunk, opening)
+        return core.hard_in(chunk, levels, least, with_unlisted, shelves, opening)
     end
 end
 
@@ -162,8 +163,8 @@ function HardStuff:readPage()
     if not (shown and shown.pos0 and shown.pos1) then
         return {}
     end
-    local found, words = core.walk(self:pageOf(shown), self:isHard(), MOST_WORDS)
-    local marks = self:withBoxes(found)
+    local found, words = core.walk(self:pageOf(shown), self:isHard(), MOST_WORDS, self.names)
+    local marks = self:withBoxes(core.unknown(found, self:known()))
     local took = math.floor((os.clock() - started) * 1000)
     self.last = { words = words, marked = #marks, defined_here = self:defined(marks), took = took }
     return marks
@@ -217,7 +218,7 @@ end
 function HardStuff:showFootnote(mark)
     local popup
     popup = FootnoteWidget:new{
-        html = core.footnote(mark.key, mark.gloss),
+        html = core.footnote(mark.key, mark.gloss, _("Know it? Tap the word again.")),
         doc_font_name = self.ui.font and self.ui.font.font_face,
         doc_font_size = Device.screen:scaleBySize(self.ui.document.configurable.font_size),
         doc_margins = self.ui.document:getPageMargins(),
@@ -226,7 +227,7 @@ function HardStuff:showFootnote(mark)
             UIManager:close(popup)
             self:lookUp(mark)
         end,
-        on_tap_close_callback = function(_, ges) self:onTap(ges) end,
+        on_tap_close_callback = function(_, ges) self:afterFootnote(mark, ges) end,
     }
     self:letButtonsTurnPages(popup)
     UIManager:show(popup)
@@ -253,17 +254,63 @@ function HardStuff:explain(mark)
     end
 end
 
-function HardStuff:onTap(ges)
+function HardStuff:markAt(ges)
     if not (self:isReading() and ges and ges.pos) then
-        return false
+        return nil
     end
     local ok, marks = pcall(self.pageShown, self)
-    local mark = ok and core.hit(marks, ges.pos.x, ges.pos.y, self:markerSide() * 2)
+    return ok and core.hit(marks, ges.pos.x, ges.pos.y, self:markerSide() * 2) or nil
+end
+
+function HardStuff:onTap(ges)
+    local mark = self:markAt(ges)
     if not mark then
         return false
     end
     self:explain(mark)
     return true
+end
+
+function HardStuff:afterFootnote(shown, ges)
+    local mark = self:markAt(ges)
+    if mark and mark.key == shown.key then
+        self:know(mark.key)
+    elseif mark then
+        self:explain(mark)
+    end
+end
+
+function HardStuff:known()
+    return G_reader_settings:readSetting(KNOWN) or {}
+end
+
+function HardStuff:remember(key, is_known)
+    local known = self:known()
+    known[key] = is_known or nil
+    G_reader_settings:saveSetting(KNOWN, known)
+    self:repaint()
+end
+
+function HardStuff:know(key)
+    self:remember(key, true)
+    UIManager:show(InfoMessage:new{ text = key .. _(" is known now. Hard stuff → Known words brings it back."), timeout = 3 })
+end
+
+function HardStuff:forget(key)
+    self:remember(key, false)
+end
+
+function HardStuff:knownItems()
+    local items = {}
+    for _, key in ipairs(core.sorted_keys(self:known())) do
+        table.insert(items, { text = key, keep_menu_open = true, callback = function(menu)
+            self:forget(key)
+            if menu then
+                menu:updateItems()
+            end
+        end })
+    end
+    return items
 end
 
 function HardStuff:save()
@@ -281,6 +328,7 @@ function HardStuff:onReaderReady()
     end
     self.settings = self.ui.doc_settings:readSetting(SETTING) or {}
     self.settings.looked_up = nil
+    self.names = {}
     self:forgetPages()
     self:loadWords()
     self.view:registerViewModule(SETTING, { paintTo = function(_, bb) self:paintMarks(bb) end })
@@ -361,6 +409,11 @@ function HardStuff:addToMainMenu(menu_items)
                 text = _("Also words outside the list"),
                 checked_func = function() return self:withUnlisted() end,
                 callback = function() self:toggleUnlisted() end,
+            },
+            {
+                text = _("Known words (tap one to mark it again)"),
+                enabled_func = function() return next(self:known()) ~= nil end,
+                sub_item_table_func = function() return self:knownItems() end,
             },
             {
                 text = _("Status"),

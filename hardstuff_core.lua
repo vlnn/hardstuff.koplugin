@@ -224,13 +224,33 @@ function core.judged_plain(word, levels, shelves)
     return core.unlisted(word)
 end
 
-function core.judged(token, levels, shelves)
+-- a capital that only opens a sentence may hide a hard word; the dictionary tells it from a name
+function core.sentence_opener(word, levels, shelves)
+    local key, level = core.hardest(word, levels, function(part) return core.judged_plain(part, levels, shelves) end)
+    if level ~= core.UNLISTED then
+        return key, level
+    end
+    local known_as, gloss = core.explained(key, shelves)
+    if gloss then
+        return known_as, level
+    end
+end
+
+function core.may_hide_a_word(word, opening)
+    return opening ~= nil and opening.starts and not opening.names[word]
+end
+
+function core.judged(token, levels, shelves, opening)
     if core.is_negation(token) then
         return nil
     end
     local word = core.before_apostrophe(token):lower()
     if core.is_capitalised(token) then
-        return core.hardest(word, levels, core.listed)
+        local key, level = core.hardest(word, levels, core.listed)
+        if key or not core.may_hide_a_word(word, opening) then
+            return key, level
+        end
+        return core.sentence_opener(word, levels, shelves)
     end
     if levels[word] and word:find("-", 1, true) then
         return word, levels[word]
@@ -319,9 +339,9 @@ function core.wanted(level, least, with_unlisted)
     return level ~= nil and level >= least and (with_unlisted or level ~= core.UNLISTED)
 end
 
-function core.hard_in(chunk, levels, least, with_unlisted, shelves)
-    for _, token in ipairs(core.pieces(chunk)) do
-        local key, level = core.judged(token, levels, shelves)
+function core.hard_in(chunk, levels, least, with_unlisted, shelves, opening)
+    for at, token in ipairs(core.pieces(chunk)) do
+        local key, level = core.judged(token, levels, shelves, at == 1 and opening or nil)
         if core.wanted(level, least, with_unlisted) then
             local known_as, gloss = core.explained(key, shelves)
             return known_as, level, gloss
@@ -329,20 +349,90 @@ function core.hard_in(chunk, levels, least, with_unlisted, shelves)
     end
 end
 
-function core.walk(page, hard, most)
-    local marks, words, at = {}, 0, page.first
-    while at and words < most do
+local TITLES = { mr = true, mrs = true, ms = true, dr = true, st = true, prof = true, capt = true, col = true, gen = true, lt = true, rev = true, hon = true, messrs = true, mme = true, mlle = true }
+local OPENING_QUOTE = "^\226\128[\152\156]"
+
+function core.is_title(chunk)
+    local word = chunk:match("^(%a+)%.$")
+    return word ~= nil and (#word == 1 or TITLES[word:lower()] == true)
+end
+
+function core.ends_sentence(chunk)
+    local bare = core.plain(chunk):gsub("[%s\"'%)%]]+$", "")
+    return bare:match("[%.!%?]$") ~= nil and not core.is_title(bare)
+end
+
+function core.opens_speech(chunk)
+    return chunk:match("^[\"'%(]") ~= nil or chunk:match(OPENING_QUOTE) ~= nil
+end
+
+function core.first_name(chunk)
+    local token = core.pieces(chunk)[1]
+    if token and core.is_capitalised(token) then
+        return core.before_apostrophe(token):lower()
+    end
+end
+
+function core.words_on(page, most)
+    local words, at = {}, page.first
+    while at and #words < most do
         local ended = page.word_end(at) or page.last
-        local word = page.text(at, ended)
-        local key, level, gloss = hard(word)
-        words = words + 1
-        if key then
-            table.insert(marks, { key = key, level = level, gloss = gloss, word = word, pos0 = at, pos1 = ended })
-        end
+        table.insert(words, { text = page.text(at, ended) or "", pos0 = at, pos1 = ended })
         local following = page.next_start(at)
         at = following and following ~= at and page.follows(following, page.last) and following or nil
     end
-    return marks, words
+    return words
+end
+
+function core.with_sentence_starts(words)
+    for at, word in ipairs(words) do
+        local before = words[at - 1]
+        word.placed = before ~= nil
+        word.starts = core.opens_speech(word.text) or (before ~= nil and core.ends_sentence(before.text))
+    end
+    return words
+end
+
+function core.learn_names(words, names)
+    for _, word in ipairs(words) do
+        local name = word.placed and not word.starts and core.first_name(word.text)
+        if name then
+            names[name] = true
+        end
+    end
+end
+
+function core.walk(page, hard, most, names)
+    names = names or {}
+    local words = core.with_sentence_starts(core.words_on(page, most))
+    core.learn_names(words, names)
+    local marks = {}
+    for _, word in ipairs(words) do
+        local key, level, gloss = hard(word.text, { starts = word.starts, names = names })
+        if key then
+            table.insert(marks, { key = key, level = level, gloss = gloss, word = word.text, pos0 = word.pos0, pos1 = word.pos1 })
+        end
+    end
+    return marks, #words
+end
+
+function core.unknown(marks, known)
+    local found = {}
+    for _, mark in ipairs(marks) do
+        if not known[mark.key] then
+            table.insert(found, mark)
+        end
+    end
+    return found
+end
+
+function core.sorted_keys(set)
+    local keys = {}
+    for key in pairs(set) do
+        table.insert(keys, key)
+    end
+    table.sort(keys)
+    return keys
 end
 
 function core.line_height(box, spacing)
@@ -402,10 +492,13 @@ function core.sense_line(sense)
     return "<div>" .. kind .. core.escaped(sense.meaning) .. "</div>"
 end
 
-function core.footnote(key, gloss)
+function core.footnote(key, gloss, hint)
     local lines = { "<div><b>" .. core.escaped(key) .. "</b></div>" }
     for _, sense in ipairs(core.senses(gloss)) do
         table.insert(lines, core.sense_line(sense))
+    end
+    if hint then
+        table.insert(lines, "<div><small><i>" .. core.escaped(hint) .. "</i></small></div>")
     end
     return table.concat(lines)
 end

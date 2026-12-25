@@ -30,6 +30,7 @@ Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (als
 - **A marker**, a small square after a word's last letter, shows a hard word.
 - **Tap the word** for a footnote: its base form and up to three senses, each with its part of speech, and after them the word's meaning at sea, marked *sea*, where an old sailors' dictionary has one. Tap outside to close it, or tap another marked word to move to that one; a touch never turns the page while a footnote is open. On a reader with page buttons, one press closes the footnote and turns the page. Swipe the footnote to the left to open the word in your dictionaries.
 - Definitions come from Chambers's Twentieth Century Dictionary of 1908, which is terse and at home in older prose; words it lacks are defined from Open English Wordnet.
+- **Tap the same word again**, while its footnote is open, to say you know it. Its marker goes, in every book and under every form of the word, and a short message confirms it. **Known words** in the menu lists them; tap one there to have it marked again.
 - A word with no definition opens your dictionaries straight away.
 - A tap anywhere else, and a long-press, do what they always did.
 
@@ -40,6 +41,7 @@ Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (als
 | Mark hard words in this book | switches the plugin off or on for the open book |
 | Level | C1 or C2 and harder, for every book; C1 to begin with |
 | Also words outside the list | whether words no CEFR list has are marked |
+| Known words | the words you said you know; tap one to have it marked again |
 | Status | whether the files loaded, and what the last page cost |
 
 ## Which words are hard
@@ -50,7 +52,7 @@ Each time a page is shown, the plugin reads the words on it, at most 500, and ju
 - **An inflected word** has the level of its base: *wandered* is *wander*, *stopped* is *stop*, *wives* is *wife*, *wearily* is *weary*, *vilest* is *vile*. Irregular forms (*sought*, *children*, *foresaw*) are in the data.
 - **A frequent word the list does not have** counts as known: the 25,000 most frequent English word forms are never marked unless the list itself rates them C1 or C2. This is why *integer* and *wharf* are left alone.
 - **Any other word the list does not have** counts as harder than C2, when it is written in lower case, has three letters or more and a vowel.
-- **A capitalised word** is hard only when the list says so. An unlisted one is taken for a name and left alone, so a rare word that begins a sentence is not marked.
+- **A capitalised word** is hard when the list says so. An unlisted one is taken for a name and left alone, unless it opens a sentence or a speech, the dictionary defines it, and it has not been seen capitalised in mid-sentence since the book was opened: then the capital is only its place, and *Pshaw!* or *Tottering, he…* is marked.
 - Words with *n't* are never hard. A hyphenated word is as hard as its hardest part.
 
 ## What to expect
@@ -59,6 +61,7 @@ Counted over *The Adventures of Sherlock Holmes* and *Pride and Prejudice* at C1
 
 ## What it does not do
 
+- A name that is also a dictionary word can be marked the first time it opens a sentence (*Chubb*, *Jersey*); once it has turned up in mid-sentence it is known for a name.
 - It does not know which sense is meant. The footnote lists the senses counted as most common, which for a rare word may not include the one in front of you.
 - It marks words, not phrases: *give up* is two easy words.
 - A sea meaning is shown only for words that are marked anyway: *yard* and *stay* are easy words and stay unmarked, whatever they mean aboard.

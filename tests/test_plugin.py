@@ -64,7 +64,7 @@ LEVELS = {
     "gentleman": 2,
 }
 WORDS = "".join(f"{form}\t{level}\n" for form, level in LEVELS.items())
-PAGE = ["The", "old", "man", "wandered,", "weary", "and", "cloaked.", "“Guffaw!”", "said", "Livia."]
+PAGE = ["The", "old", "man", "wandered,", "weary", "and", "cloaked.", "“Livia!”", "said", "Livia."]
 
 
 @pytest.fixture
@@ -218,7 +218,7 @@ def page_of(lua, words, shown=None):
 
 
 def hard_with(core, levels, least=B2, with_unlisted=True):
-    return lambda chunk: core.hard_in(chunk, levels, least, with_unlisted)
+    return lambda chunk, opening=None: core.hard_in(chunk, levels, least, with_unlisted, None, opening)
 
 
 def marks_of(table) -> list:
@@ -308,6 +308,75 @@ def test_an_irregular_form_of_a_listed_word_borrows_its_definition(core, levels)
     )
 
 
+@pytest.mark.parametrize(
+    ("chunk", "expected"),
+    [
+        ("stopped.", True),
+        ("why?”", True),
+        ("no!’)", True),
+        ("went,", False),
+        ("Mr.", False),
+        ("Mrs.", False),
+        ("J.", False),
+        ("etc.", True),
+        ("said", False),
+    ],
+)
+def test_a_sentence_ends_at_a_full_stop_but_not_at_a_title(core, chunk, expected):
+    assert core.ends_sentence(chunk) is expected, f"after {chunk!r} a new sentence should {'begin' if expected else 'not begin'}"
+
+
+@pytest.mark.parametrize(
+    ("chunk", "expected"), [("“Guffawing", True), ("‘Preposterous!’", True), ('"Vile', True), ("(Wearily", True), ("Guffawing", False)]
+)
+def test_speech_and_brackets_open_a_sentence_of_their_own(core, chunk, expected):
+    assert core.opens_speech(chunk) is expected, f"{chunk!r} should {'open' if expected else 'not open'} a sentence"
+
+
+HARD_AT_C1 = (
+    "function(core, levels, shelves) return function(chunk, opening) return core.hard_in(chunk, levels, 5, true, shelves, opening) end end"
+)
+
+
+def walked(lua, core, levels, shelves, words, names=None):
+    names = lua.table_from(names or {})
+    marks, _ = core.walk(page_of(lua, words), lua.eval(HARD_AT_C1)(core, levels, shelves), 500, names)
+    return [mark.key for mark in marks.values()], names
+
+
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        (["The", "man", "stopped.", "Guffawing,", "the", "man", "went."], ["guffaw"]),
+        (["The", "man", "said,", "“Guffaw", "and", "go!”"], ["guffaw"]),
+        (["The", "man", "and", "Guffaw", "went."], []),
+        (["Guffawing,", "the", "man", "went."], []),
+        (["The", "man", "stopped.", "Livia", "went."], []),
+        (["The", "man", "stopped.", "Frabjous", "man."], []),
+        (["The", "man", "stopped.", "Cloaked,", "the", "man", "went."], ["cloak"]),
+        (["Mr.", "Guffaw", "went."], []),
+    ],
+)
+def test_a_rare_word_that_opens_a_sentence_is_marked(lua, core, levels, shelves, words, expected):
+    assert walked(lua, core, levels, shelves, words)[0] == expected, (
+        f"{words} should mark {expected}: a capital that only opens a sentence hides a hard word when the dictionary knows it; "
+        "elsewhere, or undefined, it is a name"
+    )
+
+
+def test_a_name_met_inside_a_sentence_is_not_taken_for_a_word_when_it_opens_one(lua, core, levels, shelves):
+    words = ["The", "man", "and", "Guffaw", "went.", "Guffaw", "stopped."]
+    marks, names = walked(lua, core, levels, shelves, words)
+    assert marks == [], "Guffaw, seen capitalised mid-sentence, is somebody's name on this page"
+    assert names["guffaw"], "and should be remembered as one"
+
+
+def test_names_are_remembered_from_page_to_page(lua, core, levels, shelves):
+    assert walked(lua, core, levels, shelves, ["The", "man", "went.", "Guffaw", "stopped."], names={"guffaw": True})[0] == [], (
+        "a name learned on an earlier page should still be a name"
+    )
+
+
 def box(lua, x=100, y=60, w=40, h=36):
     return lua.table_from({"x": x, "y": y, "w": w, "h": h})
 
@@ -350,6 +419,12 @@ def test_a_definition_is_one_sense_after_another(core, gloss, expected):
     assert [(sense.kind, sense.meaning) for sense in core.senses(gloss).values()] == expected, (
         "senses are divided by semicolons, each led by its kind"
     )
+
+
+def test_a_footnote_can_end_with_a_hint(core):
+    assert core.footnote("weary", "adj: tired", "Know it? Tap the word again.").endswith(
+        "<div><small><i>Know it? Tap the word again.</i></small></div>"
+    ), "the hint should be the last, small line of the popup"
 
 
 def test_a_footnote_names_the_word_and_lists_its_senses(core):
@@ -435,7 +510,9 @@ def test_a_book_in_another_language_is_left_alone(reader, lua):
 def test_tapping_a_hard_word_opens_its_footnote(reader, lua):
     reader()
     assert tap_word(lua, 4) is True, "the tap should be taken, so the page does not turn"
-    assert footnotes(lua) == ["<div><b>wander</b></div><div><i>verb</i> move about aimlessly</div>"], "the popup should define the word"
+    assert footnotes(lua)[0].startswith("<div><b>wander</b></div><div><i>verb</i> move about aimlessly</div>"), (
+        "the popup should define the word"
+    )
 
 
 def test_a_footnote_is_set_in_the_books_own_type(reader, lua):
@@ -501,6 +578,57 @@ def test_touching_the_screen_only_closes_a_footnote_or_opens_another(reader, lua
     tap_word(lua, 4)
     lua.globals().FOOTNOTES[1].on_tap_close_callback(None, lua.table_from({"pos": {"x": 500, "y": 700}}, recursive=True))
     assert events(lua) == [] and len(footnotes(lua)) == 1, "a tap off any marked word should do nothing beyond closing the footnote"
+
+
+def tap_again(lua, number):
+    again = lua.table_from({"pos": {"x": 105, "y": number * 60 + 10}}, recursive=True)
+    lua.globals().FOOTNOTES[len(lua.globals().FOOTNOTES)].on_tap_close_callback(None, again)
+
+
+def test_tapping_the_word_again_says_i_know_it(reader, lua):
+    _, paint, _, shown = reader()
+    tap_word(lua, 4)
+    tap_again(lua, 4)
+    assert paint() == 2, "wander should lose its marker"
+    assert lua.globals().SETTINGS["hardstuff_known"]["wander"], "and be remembered as known for every book"
+    assert len(footnotes(lua)) == 1 and "wander" in shown[1], "no second footnote should open, and the reader should be told what happened"
+
+
+def test_a_known_word_is_not_marked_in_any_form_or_any_book(reader, lua):
+    lua.globals().SETTINGS["hardstuff_known"] = lua.table_from({"wander": True})
+    _, paint, _, _ = reader(words=["He", "wanders", "and", "wandered,", "weary."])
+    assert paint() == 1, "only weary should be marked"
+    assert tap_word(lua, 2) is False, "and a tap on a known word should be left to KOReader"
+
+
+def test_a_known_word_can_be_made_hard_again(reader, lua):
+    lua.globals().SETTINGS["hardstuff_known"] = lua.table_from({"wander": True, "cloak": True})
+    plugin, paint, _, _ = reader()
+    assert [item.text for item in plugin.knownItems(plugin).values()] == ["cloak", "wander"], "the menu should list what is known, in order"
+    plugin.forget(plugin, "wander")
+    assert paint() == 2, "wander should be marked again"
+    assert lua.globals().SETTINGS["hardstuff_known"]["wander"] is None, "and no longer be remembered as known"
+
+
+def test_the_footnote_says_how_to_mark_a_word_as_known(reader, lua):
+    reader()
+    tap_word(lua, 4)
+    assert footnotes(lua)[0].endswith("<div><small><i>Know it? Tap the word again.</i></small></div>"), (
+        "the gesture should not have to be guessed"
+    )
+
+
+def test_a_word_with_no_footnote_cannot_be_marked_known_by_accident(reader, lua):
+    reader(words=[*PAGE, "frabjous"])
+    tap_word(lua, 11)
+    tap_word(lua, 11)
+    assert lua.globals().SETTINGS["hardstuff_known"] is None, "two taps on an undefined word should be two dictionary lookups"
+
+
+def test_a_rare_word_opening_a_sentence_is_marked_on_the_page(reader, lua):
+    _, paint, _, _ = reader(words=["The", "man", "stopped.", "Guffawing,", "the", "man", "went."])
+    assert paint() == 1, "Guffawing should get a marker"
+    assert tap_word(lua, 4) is True and "<b>guffaw</b>" in footnotes(lua)[0], "and its footnote"
 
 
 def test_a_marker_stays_however_the_word_was_looked_up(reader, lua):
