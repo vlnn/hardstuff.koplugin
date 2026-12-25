@@ -2,6 +2,10 @@
 
 A [KOReader](https://koreader.rocks) plugin that marks the hard English words on the page you are reading. Tap a marked word and its definition opens in KOReader's footnote popup. The book's file is not touched.
 
+![The word "integer" with its marker, and the footnote a tap on it opens](docs/example.png)
+
+*A marked word, and the footnote that a tap on it opens (two strips of one screen).*
+
 Which words count as hard is decided by CEFR level: you choose B1, B2, C1 or C2 "and harder", and words no list has count as hardest.
 
 ## Install
