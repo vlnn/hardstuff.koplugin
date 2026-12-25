@@ -122,8 +122,8 @@ def fitting(definition: str, longest: int) -> list:
     return kept
 
 
-def at_a_clause(cut: str):
-    ends = [found.start() for found in CLAUSE.finditer(cut) if found.start() >= SHORTEST_CLAUSE]
+def at_a_clause(cut: str, longest: int):
+    ends = [found.start() for found in CLAUSE.finditer(cut) if found.start() >= max(SHORTEST_CLAUSE, longest // 2)]
     return cut[: ends[-1]] if ends else None
 
 
@@ -131,7 +131,7 @@ def shortened(definition: str, longest: int = LONGEST) -> str:
     if len(definition) <= longest:
         return definition
     cut = " ".join(fitting(definition, longest))
-    whole = at_a_clause(cut)
+    whole = at_a_clause(cut, longest)
     return whole or f"{' '.join(without_dangling(cut.split())).rstrip(',')}{CUT}"
 
 

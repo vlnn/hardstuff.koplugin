@@ -92,6 +92,18 @@ def test_a_long_definition_is_cut_at_a_clause_or_marked_as_cut(definition, expec
     assert wordnet.shortened(definition, 40) == expected, "a definition over the limit should end at a clause, or say it was cut"
 
 
+def test_a_definition_is_not_cut_down_to_its_first_few_words():
+    long = (
+        "one of those who celebrated the Paschal festival on the 14th day of Nisan without regard to the day of the week "
+        "it fell upon in that year and so differed from the western churches"
+    )
+    cut = wordnet.shortened(long)
+    assert cut.startswith("one of those who celebrated the Paschal festival"), (
+        "a clause ending in the first half of the room says too little"
+    )
+    assert len(cut) >= 70, "so the definition should be cut later than that"
+
+
 def test_a_definition_that_fits_a_popup_is_kept_whole():
     whole = "a platform built out from the shore into the water and supported by piles"
     assert wordnet.shortened(whole) == whole, "a popup has room for a sentence"

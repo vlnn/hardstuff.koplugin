@@ -17,7 +17,7 @@ NAME_FIRST = re.compile(rf"^{CAPITALS}{{2}}")
 BRACKETED = re.compile(r" \([^)]*\)")
 ETYMOLOGY = re.compile(r"\s*\[[^\]]*(?:\[[^\]]*\][^\]]*)*\]\.?\s*$")
 ASIDE = re.compile(r"\s*\((?:_[^)]*_|with [^)]*)\)")
-REFERENCE = re.compile(r"\b[A-ZÀ-Þ]{2,}\b")
+REFERENCE = re.compile(r"\b[A-ZÀ-Þ][A-ZÀ-Þ']*[A-ZÀ-Þ]\b")
 LABELS = {
     "n": "noun",
     "ns": "noun",
@@ -62,7 +62,7 @@ def name_of(written: str) -> str:
 
 def said(text: str) -> str:
     bare = unmarked(ASIDE.sub("", text.split(NOTE)[0]).replace("_", "")).replace(";", ",").replace(": ", ", ")
-    lowered = REFERENCE.sub(lambda word: word.group().lower(), bare)
+    lowered = REFERENCE.sub(lambda word: word.group().lower().replace("'", ""), bare)
     return shortened(" ".join(lowered.split()).strip(" .,:"))
 
 

@@ -37,6 +37,7 @@ def test_a_printed_name_is_reduced_to_the_plain_word(written, expected):
         ("to lessen: to deduct (with _of_): to mitigate.", "to lessen, to deduct, to mitigate"),
         ("Same as ALIENATE.", "Same as alienate"),
         ("one who counts; a reckoner", "one who counts, a reckoner"),
+        ("composed of INDU'SIA, or the petrified larva-cases of insects", "composed of indusia, or the petrified larva-cases of insects"),
     ],
 )
 def test_a_definition_is_written_as_one_plain_line(text, expected):
