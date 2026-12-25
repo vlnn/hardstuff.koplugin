@@ -13,7 +13,6 @@ local _ = require("gettext")
 local SETTING = "hardstuff"
 local LEVEL = "hardstuff_level"
 local UNLISTED = "hardstuff_unlisted"
-local TAP_THROUGH = "hardstuff_tap_through"
 local WORDS = "words.tsv"
 local GLOSSES = "glosses.tsv"
 local EASIEST_OFFERED = 5
@@ -227,25 +226,9 @@ function HardStuff:showFootnote(mark)
             UIManager:close(popup)
             self:lookUp(mark)
         end,
-        on_tap_close_callback = function(_, ges) self:afterFootnote(ges) end,
+        on_tap_close_callback = function(_, ges) self:onTap(ges) end,
     }
     UIManager:show(popup)
-end
-
-function HardStuff:tapsThrough()
-    return G_reader_settings:readSetting(TAP_THROUGH) ~= false
-end
-
--- KOReader swallows the tap that closes a footnote; hand it back so the page still turns
-function HardStuff:afterFootnote(ges)
-    if self:onTap(ges) or not self:tapsThrough() then
-        return
-    end
-    self.ui:handleEvent(Event:new("Gesture", ges))
-end
-
-function HardStuff:toggleTapThrough()
-    G_reader_settings:saveSetting(TAP_THROUGH, not self:tapsThrough())
 end
 
 function HardStuff:explain(mark)
@@ -364,11 +347,6 @@ function HardStuff:addToMainMenu(menu_items)
                 text = _("Also words outside the list"),
                 checked_func = function() return self:withUnlisted() end,
                 callback = function() self:toggleUnlisted() end,
-            },
-            {
-                text = _("A tap that closes a footnote also turns the page"),
-                checked_func = function() return self:tapsThrough() end,
-                callback = function() self:toggleTapThrough() end,
             },
             {
                 text = _("Status"),

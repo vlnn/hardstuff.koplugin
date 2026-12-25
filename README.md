@@ -28,7 +28,7 @@ Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (als
 ## Use
 
 - **A marker**, a small square after a word's last letter, shows a hard word.
-- **Tap the word** for a footnote: its base form and up to three senses, each with its part of speech, and after them the word's meaning at sea, marked *sea*, where an old sailors' dictionary has one. Tap another marked word to move to that one. A tap anywhere else closes the footnote and then does what it would have done without it, so one tap at the edge closes it and turns the page; KOReader's own footnotes take a tap to close and a second to turn, and the menu can restore that. Swipe the footnote to the left to open the word in your dictionaries.
+- **Tap the word** for a footnote: its base form and up to three senses, each with its part of speech, and after them the word's meaning at sea, marked *sea*, where an old sailors' dictionary has one. Tap outside to close it, or tap another marked word to move to that one. Swipe the footnote to the left to open the word in your dictionaries.
 - Definitions come from Chambers's Twentieth Century Dictionary of 1908, which is terse and at home in older prose; words it lacks are defined from Open English Wordnet.
 - A word with no definition opens your dictionaries straight away.
 - A tap anywhere else, and a long-press, do what they always did.
@@ -40,7 +40,6 @@ Restart KOReader and open an English book in a reflowable format: EPUB, FB2 (als
 | Mark hard words in this book | switches the plugin off or on for the open book |
 | Level | C1 or C2 and harder, for every book; C1 to begin with |
 | Also words outside the list | whether words no CEFR list has are marked |
-| A tap that closes a footnote also turns the page | on to begin with; off, the tap only closes the footnote |
 | Status | whether the files loaded, and what the last page cost |
 
 ## Which words are hard
